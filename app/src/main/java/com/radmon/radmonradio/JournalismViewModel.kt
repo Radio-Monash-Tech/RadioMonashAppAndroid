@@ -8,10 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.radmon.radmonradio.data.model.Article
 import com.radmon.radmonradio.data.model.ArticleTopic
 import com.radmon.radmonradio.data.repository.JournalismRepository
-import com.radmon.radmonradio.data.repository.SavedArticlesRepository
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -42,18 +39,6 @@ data class JournalismUiState(
 
 class JournalismViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = JournalismRepository.getInstance(application)
-    private val savedArticlesRepository = SavedArticlesRepository.getInstance(application)
-
-    val savedArticles: Flow<List<Article>> = savedArticlesRepository.savedArticles
-
-    fun toggleSave(article: Article) {
-        viewModelScope.launch {
-            savedArticlesRepository.toggleSave(article)
-        }
-    }
-
-    fun isSavedFlow(articleId: String): Flow<Boolean> =
-        savedArticles.map { list -> list.any { article -> article.id == articleId } }
 
     private val _uiState = MutableStateFlow(JournalismUiState())
     val uiState: StateFlow<JournalismUiState> = _uiState.asStateFlow()

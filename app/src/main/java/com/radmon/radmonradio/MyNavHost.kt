@@ -21,14 +21,6 @@ import com.radmon.radmonradio.ui.screens.schedule.ShowDetailScreen
 import com.radmon.radmonradio.ui.screens.SearchScreen
 import com.radmon.radmonradio.ui.screens.StatisticsScreen
 import com.radmon.radmonradio.ui.screens.ModernRadioScreen
-import com.radmon.radmonradio.ui.screens.PlaceholderScreen
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.BarChart
-
 
 @Composable
 //creating navhost
@@ -103,21 +95,10 @@ fun MyNavHost(
             )
         }
         composable("library") {
-            LibraryScreen(navController = navController)
+            LibraryScreen()
         }
         composable("search") {
             SearchScreen()
-        }
-        //adding new composables for saved articles, folllowed shows and settings.
-    // and need to build them too
-        composable("savedArticles") {
-            PlaceholderScreen(title = "Saved Articles", subtitle = "Coming soon.", icon = Icons.Filled.Bookmark)
-        }
-        composable("followedShows") {
-            PlaceholderScreen(title = "Followed Shows", subtitle = "Coming soon.", icon = Icons.Filled.Notifications)
-        }
-        composable("settings") {
-            PlaceholderScreen(title = "Settings", subtitle = "Coming soon.", icon = Icons.Filled.Settings)
         }
     }
 }
