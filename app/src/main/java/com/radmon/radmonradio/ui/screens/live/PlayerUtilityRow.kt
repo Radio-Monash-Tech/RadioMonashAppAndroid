@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,7 +45,7 @@ internal fun UtilityRow(onRecentlyPlayedClick: () -> Unit) {
         }
         IconButton(onClick = onRecentlyPlayedClick, modifier = Modifier.size(48.dp)) {
             Icon(
-                imageVector = Icons.Default.History,
+                imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
                 contentDescription = stringResource(id = R.string.cd_recently_played),
                 tint = Color.White,
                 modifier = Modifier.size(28.dp)

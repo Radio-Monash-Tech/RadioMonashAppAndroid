@@ -31,7 +31,6 @@ class PlaybackService : MediaSessionService() {
     private var statsRepository: ListeningStatsRepository? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isServiceStarted = false
-    private var lastVolume: Float = 1f
     private var connectivityCallback: android.net.ConnectivityManager.NetworkCallback? = null
     @Volatile
     private var isDestroyed = false
@@ -65,7 +64,6 @@ class PlaybackService : MediaSessionService() {
             setMediaItem(createStreamMediaItem())
             playWhenReady = true
             prepare()
-            if (volume > 0f) lastVolume = volume
         }
     }
     
@@ -85,6 +83,9 @@ class PlaybackService : MediaSessionService() {
             .setLoadControl(loadControl)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setHandleAudioBecomingNoisy(true)
+            // Lets the session (and the in-app volume slider) read and set the device media
+            // volume, and report hardware volume-key changes back to controllers.
+            .setDeviceVolumeControlEnabled(true)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -106,7 +107,6 @@ class PlaybackService : MediaSessionService() {
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 handlePlaybackStateForStats(isPlaying)
-                player?.let { if (it.volume > 0f) lastVolume = it.volume }
             }
         }
     }
@@ -227,15 +227,7 @@ notificationManager = CustomNotificationManager(
                 mediaSession?.player?.pause()
             }
             ACTION_TOGGLE_MUTE -> {
-                val p = mediaSession?.player
-                if (p != null) {
-                    if (p.volume == 0f) {
-                        p.volume = if (lastVolume > 0f) lastVolume else 1f
-                    } else {
-                        lastVolume = p.volume
-                        p.volume = 0f
-                    }
-                }
+                mediaSession?.player?.toggleDeviceMute()
             }
         }
     }

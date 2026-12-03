@@ -28,27 +28,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.radmon.radmonradio.R
+import com.radmon.radmonradio.playback.isDeviceSilent
+import com.radmon.radmonradio.playback.toggleDeviceMute
 
-/** Mute button + volume slider, synced with the player's actual volume. */
+/** Sync with device volume controller*/
 @Composable
 internal fun VolumeControl(mediaController: MediaController?) {
     var volume by remember { mutableFloatStateOf(1f) }
     var isMuted by remember { mutableStateOf(false) }
-    var lastVolume by remember { mutableFloatStateOf(1f) }
+
+    var dragPosition by remember { mutableStateOf<Float?>(null) }
     DisposableEffect(mediaController) {
         if (mediaController == null) return@DisposableEffect onDispose {}
-        val listener = object : Player.Listener {
-            override fun onVolumeChanged(newVolume: Float) {
-                volume = newVolume
-                isMuted = newVolume == 0f
+        fun sync() {
+            val info = mediaController.deviceInfo
+            val range = info.maxVolume - info.minVolume
+            volume = if (range > 0) {
+                ((mediaController.deviceVolume - info.minVolume).toFloat() / range).coerceIn(0f, 1f)
+            } else {
+                1f
             }
+            isMuted = mediaController.isDeviceSilent
+        }
+        val listener = object : Player.Listener {
+            override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) = sync()
+            override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) = sync()
         }
         mediaController.addListener(listener)
-        volume = mediaController.volume
-        isMuted = volume == 0f
+        sync()
         onDispose {
             mediaController.removeListener(listener)
         }
@@ -59,14 +70,7 @@ internal fun VolumeControl(mediaController: MediaController?) {
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         IconButton(
-            onClick = {
-                if (isMuted) {
-                    mediaController?.volume = lastVolume
-                } else {
-                    lastVolume = volume
-                    mediaController?.volume = 0f
-                }
-            },
+            onClick = { mediaController?.toggleDeviceMute() },
             modifier = Modifier
                 .size(48.dp)
                 .background(
@@ -85,8 +89,20 @@ internal fun VolumeControl(mediaController: MediaController?) {
             )
         }
         Slider(
-            value = volume,
-            onValueChange = { mediaController?.volume = it },
+            value = dragPosition ?: if (isMuted) 0f else volume,
+            onValueChange = { position ->
+                dragPosition = position
+                mediaController?.let { controller ->
+                    val info = controller.deviceInfo
+                    val target = info.minVolume +
+                        Math.round(position * (info.maxVolume - info.minVolume))
+                    if (controller.isDeviceMuted && target > info.minVolume) {
+                        controller.setDeviceMuted(false, 0)
+                    }
+                    controller.setDeviceVolume(target, 0)
+                }
+            },
+            onValueChangeFinished = { dragPosition = null },
             valueRange = 0f..1f,
             modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(

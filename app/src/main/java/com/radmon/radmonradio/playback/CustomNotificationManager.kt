@@ -99,7 +99,8 @@ class CustomNotificationManager(
     private fun shouldUpdateNotification(events: Player.Events): Boolean {
         return events.containsAny(
             Player.EVENT_MEDIA_METADATA_CHANGED,
-            Player.EVENT_IS_PLAYING_CHANGED
+            Player.EVENT_IS_PLAYING_CHANGED,
+            Player.EVENT_DEVICE_VOLUME_CHANGED
         )
     }
     
@@ -161,7 +162,7 @@ class CustomNotificationManager(
                 createPlayPauseIntent(false)
             )
         }
-        val isMuted = player.volume == 0f
+        val isMuted = player.isDeviceSilent
         val muteAction = NotificationCompat.Action(
             if (isMuted) R.drawable.ic_vol_up else R.drawable.ic_vol_off,
             if (isMuted) "Unmute" else "Mute",
