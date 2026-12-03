@@ -79,7 +79,8 @@ fun JournalismScreen(
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { inner ->
         PullToRefreshBox(
-            isRefreshing = uiState.phase == JournalismPhase.Loading,
+            // the skeleton already shows the first load, so only spin when refreshing existing articles
+            isRefreshing = uiState.phase == JournalismPhase.Loading && uiState.articles.isNotEmpty(),
             onRefresh = { viewModel.refresh() },
             modifier = Modifier
                 .fillMaxSize()
@@ -116,7 +117,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
     val articles = uiState.articles
     if (articles.isEmpty()) {
         when (val phase = uiState.phase) {
-            is JournalismPhase.Idle, is JournalismPhase.Loading -> item { LoadingState() }
+            // grey placeholder cards while the first articles load
+            is JournalismPhase.Idle, is JournalismPhase.Loading -> item { JournalismSkeleton() }
             is JournalismPhase.Failed ->
                 item {
                     EmptyState(
@@ -140,22 +142,36 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
     }
 
     item {
-        LeadCard(
-            article = articles.first(),
-            isSaved = articles.first().id in savedIds,
-            onToggleSave = { onToggleSave(articles.first()) },
-            onClick = { onOpenArticle(articles.first()) },
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
+        val lead = articles.first()
+        // swipe left to save or unsave
+        SwipeToSave(
+            isSaved = lead.id in savedIds,
+            onToggleSave = { onToggleSave(lead) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(24.dp)
+        ) {
+            LeadCard(
+                article = lead,
+                isSaved = lead.id in savedIds,
+                onToggleSave = { onToggleSave(lead) },
+                onClick = { onOpenArticle(lead) }
+            )
+        }
         Spacer(Modifier.height(8.dp))
     }
     items(articles.drop(1), key = { it.id }) { article ->
-        ArticleRow(
-            article,
+        // swipe left to save or unsave
+        SwipeToSave(
             isSaved = article.id in savedIds,
-            onToggleSave = { onToggleSave(article) },
-            onClick = { onOpenArticle(article) }
-        )
+            onToggleSave = { onToggleSave(article) }
+        ) {
+            ArticleRow(
+                article,
+                isSaved = article.id in savedIds,
+                onToggleSave = { onToggleSave(article) },
+                onClick = { onOpenArticle(article) }
+            )
+        }
         // load the next page when the last article appears
         if (article.id == articles.last().id) {
             LaunchedEffect(article.id) { onLoadMore() }
@@ -342,7 +358,8 @@ private fun ArticleRow(
     val cs = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        color = Color.Transparent,
+        // solid, so the swipe action only shows behind the part that's been dragged away
+        color = cs.background,
         modifier = Modifier
             .fillMaxWidth()
             .semantics { contentDescription = "${article.topic?.label.orEmpty()}: ${article.title}, by ${article.author}" }
@@ -400,13 +417,6 @@ private fun ArticleRow(
 }
 
 // Loading, empty and offline states
-
-@Composable
-private fun LoadingState() {
-    Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
-}
 
 @Composable
 private fun EmptyState(

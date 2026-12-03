@@ -85,15 +85,12 @@ fun SavedArticlesScreen(
 @Composable
 private fun SavedRow(saved: SavedArticle, onClick: () -> Unit, onDelete: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onDelete()
-            value == SwipeToDismissBoxValue.EndToStart
-        }
-    )
+    val dismissState = rememberSwipeToDismissBoxState()
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
+        // the row leaves the list once it's unsaved
+        onDismiss = { value -> if (value == SwipeToDismissBoxValue.EndToStart) onDelete() },
         backgroundContent = {
             Row(
                 Modifier
