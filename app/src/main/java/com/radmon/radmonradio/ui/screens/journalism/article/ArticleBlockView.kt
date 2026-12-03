@@ -31,16 +31,18 @@ import com.radmon.radmonradio.util.html.ArticleBlock
 import com.radmon.radmonradio.util.squarespaceSized
 
 @Composable
-fun ArticleBlockView(block: ArticleBlock) {
+fun ArticleBlockView(block: ArticleBlock, textScale: Float = 1f) {
     val cs = MaterialTheme.colorScheme
+    // the reader's chosen text size, applied to every size in the body
+    val s = { size: TextUnit -> size * textScale }
     when (block) {
         is ArticleBlock.Paragraph ->
             Text(
                 block.text,
                 color = cs.onSurface,
                 fontFamily = FontFamily.Serif,
-                fontSize = 17.sp,
-                lineHeight = 26.sp,
+                fontSize = s(17.sp),
+                lineHeight = s(26.sp),
                 modifier = Modifier.padding(bottom = 16.dp)
             )
         is ArticleBlock.Heading -> {
@@ -50,8 +52,8 @@ fun ArticleBlockView(block: ArticleBlock) {
                 color = cs.onSurface,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Bold,
-                fontSize = fontSize,
-                lineHeight = lineHeight,
+                fontSize = s(fontSize),
+                lineHeight = s(lineHeight),
                 modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)
             )
         }
@@ -69,8 +71,8 @@ fun ArticleBlockView(block: ArticleBlock) {
                     color = cs.onSurface,
                     fontFamily = FontFamily.Serif,
                     fontStyle = FontStyle.Italic,
-                    fontSize = 19.sp,
-                    lineHeight = 26.sp
+                    fontSize = s(19.sp),
+                    lineHeight = s(26.sp)
                 )
             }
         is ArticleBlock.ListItem ->
@@ -79,16 +81,16 @@ fun ArticleBlockView(block: ArticleBlock) {
                     block.marker,
                     color = cs.onSurface,
                     fontFamily = FontFamily.Serif,
-                    fontSize = 17.sp,
-                    lineHeight = 26.sp,
-                    modifier = Modifier.width(28.dp)
+                    fontSize = s(17.sp),
+                    lineHeight = s(26.sp),
+                    modifier = Modifier.width(28.dp * textScale)
                 )
                 Text(
                     block.text,
                     color = cs.onSurface,
                     fontFamily = FontFamily.Serif,
-                    fontSize = 17.sp,
-                    lineHeight = 26.sp
+                    fontSize = s(17.sp),
+                    lineHeight = s(26.sp)
                 )
             }
         is ArticleBlock.Image ->
@@ -107,8 +109,8 @@ fun ArticleBlockView(block: ArticleBlock) {
                     Text(
                         caption,
                         color = cs.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
+                        fontSize = s(13.sp),
+                        lineHeight = s(18.sp),
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }

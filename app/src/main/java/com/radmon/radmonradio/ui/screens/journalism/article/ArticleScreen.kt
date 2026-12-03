@@ -39,6 +39,7 @@ fun ArticleScreen(
     val article = uiState.articles.firstOrNull { it.id == articleId }
     val context = LocalContext.current
     val blocks = rememberArticleBlocks(article)
+    val (textSize, setTextSize) = rememberReaderTextSize()
 
     Scaffold(
         topBar = {
@@ -50,6 +51,7 @@ fun ArticleScreen(
                     }
                 },
                 actions = {
+                    TextSizeMenu(selected = textSize, onSelect = setTextSize)
                     if (article?.webUrl != null) {
                         IconButton(onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
@@ -82,7 +84,7 @@ fun ArticleScreen(
                 }
             } else {
                 items(blocks) { block ->
-                    ArticleBlockView(block)
+                    ArticleBlockView(block, textScale = textSize.scale)
                 }
             }
             item { Spacer(Modifier.height(32.dp)) }
