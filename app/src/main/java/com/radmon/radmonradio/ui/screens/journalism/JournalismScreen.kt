@@ -71,6 +71,7 @@ fun JournalismScreen(
     onOpenArticle: (Article) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.loadIfNeeded()
@@ -98,7 +99,7 @@ fun JournalismScreen(
                         OfflineNote(savedAt, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                     }
                 }
-                journalismContent(uiState, onOpenArticle, onRetry = { viewModel.refresh() }, onLoadMore = { viewModel.loadMore() })
+                journalismContent(uiState, savedIds, viewModel::toggleSaved, onOpenArticle, onRetry = { viewModel.refresh() }, onLoadMore = { viewModel.loadMore() })
             }
         }
     }
@@ -106,6 +107,8 @@ fun JournalismScreen(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
     uiState: JournalismUiState,
+    savedIds: Set<String>,
+    onToggleSave: (Article) -> Unit,
     onOpenArticle: (Article) -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit
@@ -139,13 +142,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
     item {
         LeadCard(
             article = articles.first(),
+            isSaved = articles.first().id in savedIds,
+            onToggleSave = { onToggleSave(articles.first()) },
             onClick = { onOpenArticle(articles.first()) },
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(Modifier.height(8.dp))
     }
     items(articles.drop(1), key = { it.id }) { article ->
-        ArticleRow(article, onClick = { onOpenArticle(article) })
+        ArticleRow(
+            article,
+            isSaved = article.id in savedIds,
+            onToggleSave = { onToggleSave(article) },
+            onClick = { onOpenArticle(article) }
+        )
         // load the next page when the last article appears
         if (article.id == articles.last().id) {
             LaunchedEffect(article.id) { onLoadMore() }
@@ -232,7 +242,13 @@ private fun TopicChip(label: String, on: Boolean, onClick: () -> Unit) {
 // Lead feature card
 
 @Composable
-private fun LeadCard(article: Article, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun LeadCard(
+    article: Article,
+    isSaved: Boolean,
+    onToggleSave: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val cs = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -303,9 +319,11 @@ private fun LeadCard(article: Article, onClick: () -> Unit, modifier: Modifier =
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
-                ArticleByline(
+                ArticleFooter(
                     article,
-                    modifier = Modifier.padding(top = 12.dp)
+                    isSaved = isSaved,
+                    onToggleSave = onToggleSave,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }
@@ -315,7 +333,12 @@ private fun LeadCard(article: Article, onClick: () -> Unit, modifier: Modifier =
 // Article row: topic, two-line title, byline, 72 dp thumbnail
 
 @Composable
-private fun ArticleRow(article: Article, onClick: () -> Unit) {
+private fun ArticleRow(
+    article: Article,
+    isSaved: Boolean,
+    onToggleSave: () -> Unit,
+    onClick: () -> Unit
+) {
     val cs = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -351,7 +374,11 @@ private fun ArticleRow(article: Article, onClick: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                ArticleByline(article, modifier = Modifier.padding(top = 4.dp))
+                ArticleFooter(
+                    article,
+                    isSaved = isSaved,
+                    onToggleSave = onToggleSave
+                )
             }
             Box(
                 Modifier

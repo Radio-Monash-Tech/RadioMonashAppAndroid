@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.media3.session.MediaController
@@ -15,6 +17,7 @@ import androidx.navigation.compose.composable
 import com.radmon.radmonradio.ui.screens.ArticlesScreen
 import com.radmon.radmonradio.ui.screens.FavoritesScreen
 import com.radmon.radmonradio.ui.screens.LibraryScreen
+import com.radmon.radmonradio.ui.screens.journalism.SavedArticlesScreen
 import com.radmon.radmonradio.ui.screens.journalism.article.ArticleScreen
 import com.radmon.radmonradio.ui.screens.schedule.ScheduleScreen
 import com.radmon.radmonradio.ui.screens.schedule.ShowDetailScreen
@@ -23,7 +26,6 @@ import com.radmon.radmonradio.ui.screens.StatisticsScreen
 import com.radmon.radmonradio.ui.screens.ModernRadioScreen
 import com.radmon.radmonradio.ui.screens.PlaceholderScreen
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 
@@ -100,10 +102,15 @@ fun MyNavHost(
             )
         }
         composable("library") {
-            LibraryScreen(navController = navController)
+            val savedArticles by journalismViewModel.savedArticles.collectAsStateWithLifecycle()
+            LibraryScreen(navController = navController, savedArticleCount = savedArticles.size)
         }
         composable("savedArticles") {
-            PlaceholderScreen(title = "Saved Articles", subtitle = "Coming soon.", icon = Icons.Filled.Bookmark)
+            SavedArticlesScreen(
+                viewModel = journalismViewModel,
+                onOpenArticle = { articleId -> navController.navigate("article/$articleId") },
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
         composable("followedShows") {
             PlaceholderScreen(title = "Followed Shows", subtitle = "Coming soon.", icon = Icons.Filled.Notifications)

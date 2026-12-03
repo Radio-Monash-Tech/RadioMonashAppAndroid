@@ -21,7 +21,7 @@ import androidx.compose.material3.TopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(navController: NavController) {
+fun LibraryScreen(navController: NavController, savedArticleCount: Int = 0) {
     Scaffold(
         topBar = {
             TopAppBar(title = {Text("Library")})
@@ -46,6 +46,8 @@ fun LibraryScreen(navController: NavController) {
                 ListItem(
                     headlineContent = { Text("Saved Articles") },
                     leadingContent = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
+                    // how many are saved, like the iOS library row
+                    trailingContent = { if (savedArticleCount > 0) Text("$savedArticleCount") },
                     modifier = Modifier.clickable { navController.navigate("savedArticles") }
                 )
             }

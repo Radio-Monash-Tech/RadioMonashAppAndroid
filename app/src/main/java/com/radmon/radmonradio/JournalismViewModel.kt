@@ -7,7 +7,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.radmon.radmonradio.data.model.Article
 import com.radmon.radmonradio.data.model.ArticleTopic
+import com.radmon.radmonradio.data.model.SavedArticle
 import com.radmon.radmonradio.data.repository.JournalismRepository
+import com.radmon.radmonradio.data.repository.SavedArticlesRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +44,16 @@ data class JournalismUiState(
 
 class JournalismViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = JournalismRepository.getInstance(application)
+    private val savedRepository = SavedArticlesRepository.getInstance(application)
+
+    /** Bookmarked articles, newest save first. */
+    val savedArticles: StateFlow<List<SavedArticle>> = savedRepository.savedArticles
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Ids of the bookmarked articles, for quick "is this saved?" checks. */
+    val savedIds: StateFlow<Set<String>> = savedRepository.savedArticles
+        .map { list -> list.mapTo(HashSet()) { it.article.id } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     private val _uiState = MutableStateFlow(JournalismUiState())
     val uiState: StateFlow<JournalismUiState> = _uiState.asStateFlow()
@@ -47,6 +62,15 @@ class JournalismViewModel(application: Application) : AndroidViewModel(applicati
     private var nextOffset: Long? = null
     private var loadedAt: Instant? = null
     private val staleAfter: Duration = Duration.ofMinutes(15)
+
+    /** Saves the article, or removes it if it's already saved. */
+    fun toggleSaved(article: Article) {
+        viewModelScope.launch { savedRepository.toggleSaved(article) }
+    }
+
+    fun unsave(articleId: String) {
+        viewModelScope.launch { savedRepository.unsave(articleId) }
+    }
 
     init {
         // show the saved copy straight away; the first load replaces it

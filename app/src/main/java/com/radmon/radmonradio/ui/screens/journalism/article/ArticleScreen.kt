@@ -12,7 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -39,7 +41,11 @@ fun ArticleScreen(
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val savedArticles by viewModel.savedArticles.collectAsStateWithLifecycle()
+    // from the feed, or the saved copy when opened from Saved Articles
     val article = uiState.articles.firstOrNull { it.id == articleId }
+        ?: savedArticles.firstOrNull { it.article.id == articleId }?.article
+    val isSaved = savedArticles.any { it.article.id == articleId }
     val context = LocalContext.current
     val blocks = rememberArticleBlocks(article)
     val (textSize, setTextSize) = rememberReaderTextSize()
@@ -57,6 +63,15 @@ fun ArticleScreen(
                 },
                 actions = {
                     TextSizeMenu(selected = textSize, onSelect = setTextSize)
+                    // save or unsave
+                    if (article != null) {
+                        IconButton(onClick = { viewModel.toggleSaved(article) }) {
+                            Icon(
+                                if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = if (isSaved) "Remove from Saved" else "Save Article"
+                            )
+                        }
+                    }
                     if (article?.webUrl != null) {
                         IconButton(onClick = {
                             val intent = Intent(Intent.ACTION_SEND).apply {
