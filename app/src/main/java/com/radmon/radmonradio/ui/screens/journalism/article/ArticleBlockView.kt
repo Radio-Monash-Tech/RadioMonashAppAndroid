@@ -18,6 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -100,29 +104,58 @@ fun ArticleBlockView(
             }
         is ArticleBlock.Image ->
             Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                AsyncImage(
-                    model = block.url.squarespaceSized(1000),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(cs.surfaceContainerHigh)
-                        // opens the photo full screen
-                        .clickable(onClickLabel = "Open the image full screen") { onImageTap(block.url) }
-                )
+                ArticleImage(url = block.url, onImageTap = onImageTap)
                 block.caption?.let { caption ->
-                    Text(
-                        caption,
-                        color = cs.onSurfaceVariant,
-                        fontSize = s(13.sp),
-                        lineHeight = s(18.sp),
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
+                    // long captions are really body text, short ones are small and grey (like iOS)
+                    if (caption.length > LONG_CAPTION_LENGTH) {
+                        Text(
+                            caption,
+                            color = cs.onSurface,
+                            fontFamily = FontFamily.Serif,
+                            fontSize = s(17.sp),
+                            lineHeight = s(26.sp),
+                            modifier = Modifier.padding(top = 12.dp)
+                        )
+                    } else {
+                        Text(
+                            caption,
+                            color = cs.onSurfaceVariant,
+                            fontSize = s(13.sp),
+                            lineHeight = s(18.sp),
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
                 }
             }
     }
+}
+
+// captions longer than this are shown as body text
+private const val LONG_CAPTION_LENGTH = 140
+
+// a body photo at its real shape, nothing cropped (like iOS's scaledToFit).
+// until it loads, a grey 16:9 placeholder holds its place
+@Composable
+private fun ArticleImage(url: String, onImageTap: (String) -> Unit) {
+    // the photo's width / height, known once it has loaded
+    var aspectRatio by remember(url) { mutableStateOf<Float?>(null) }
+    AsyncImage(
+        model = url.squarespaceSized(1000),
+        contentDescription = "Image",
+        // the box matches the photo's shape, so this fills it without cutting anything off
+        contentScale = ContentScale.Crop,
+        onSuccess = { state ->
+            val size = state.painter.intrinsicSize
+            if (size.width > 0f && size.height > 0f) aspectRatio = size.width / size.height
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(aspectRatio ?: (16f / 9f))
+            .clip(RoundedCornerShape(8.dp))
+            .then(if (aspectRatio == null) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier)
+            // opens the photo full screen
+            .clickable(onClickLabel = "Open the image full screen") { onImageTap(url) }
+    )
 }
 
 // level 1 is the biggest
