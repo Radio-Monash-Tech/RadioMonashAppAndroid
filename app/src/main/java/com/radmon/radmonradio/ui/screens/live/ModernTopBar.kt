@@ -1,5 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
+import com.radmon.radmonradio.ui.theme.extendedColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -101,8 +102,8 @@ private fun ConnectionQualityBadge(quality: Connectivity) {
         val (animatedColor, animatedText) = when (currentQuality) {
             // the accent while live, like iOS
             Connectivity.GOOD -> MaterialTheme.colorScheme.primary to stringResource(id = R.string.status_live)
-            Connectivity.WEAK -> PlayerPalette.warn to stringResource(id = R.string.status_buffering)
-            Connectivity.OFFLINE -> PlayerPalette.error to stringResource(id = R.string.status_offline)
+            Connectivity.WEAK -> MaterialTheme.extendedColors.warning.color to stringResource(id = R.string.status_buffering)
+            Connectivity.OFFLINE -> MaterialTheme.colorScheme.error to stringResource(id = R.string.status_offline)
         }
         val badgeColor by animateColorAsState(
             targetValue = animatedColor,

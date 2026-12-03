@@ -118,14 +118,14 @@ navigationIcon = {
                     title = "Sessions",
                     value = stats.sessionCount.toString(),
                     icon = Icons.Default.PlayCircle,
-                    color = Color(0xFF1DB954)
+                    color = MaterialTheme.colorScheme.primary
                 )
                 StatCard(
                     modifier = Modifier.weight(1f),
                     title = "Avg Duration",
                     value = stats.getFormattedAverageSession(),
                     icon = Icons.Default.Timer,
-                    color = Color(0xFF1ED760)
+                    color = MaterialTheme.colorScheme.tertiary
                 )
             }
             FavoriteTimeCard(stats = stats)
@@ -289,7 +289,7 @@ private fun FavoriteTimeCard(stats: com.radmon.radmonradio.data.repository.Liste
                 imageVector = getTimeIcon(stats.favoriteTimeOfDay),
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
-                tint = Color(0xFF1DB954)
+                tint = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -370,8 +370,8 @@ private fun TimeSlotBar(label: String, value: Long, maxValue: Float) {
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0xFF1DB954),
-                                Color(0xFF1ED760)
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.tertiary
                             )
                         )
                     )

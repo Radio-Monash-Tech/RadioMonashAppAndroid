@@ -1,7 +1,3 @@
-/**
- * Material 3 theme configuration, driven by the user's settings:
- * appearance, accent colour, increase contrast, text size and colour vision.
- */
 @file:Suppress("DEPRECATION")
 package com.radmon.radmonradio.ui.theme
 
@@ -9,24 +5,20 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -41,7 +33,7 @@ import com.radmon.radmonradio.settings.TextSizePreference
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The accent colour picked in settings, for screens that need the choice itself (e.g. its on-colour). */
+/** The accent colour picked in settings, for screens that need the choice itself (e.g. its swatch). */
 val LocalAccentChoice = staticCompositionLocalOf { AccentChoice.BLUE }
 
 /** True when the app is drawing dark, from the Appearance setting or the phone. */
@@ -56,17 +48,19 @@ fun RadmonradioTheme(content: @Composable () -> Unit) {
     val accent by AppSettings.accent.collectAsStateWithLifecycle()
     val increaseContrast by AppSettings.increaseContrast.collectAsStateWithLifecycle()
     val textSizeOffset by AppSettings.textSizeOffset.collectAsStateWithLifecycle()
-    val colourVision by AppSettings.colourVision.collectAsStateWithLifecycle()
 
     val darkTheme = when (appearance) {
         AppearancePreference.SYSTEM -> isSystemInDarkTheme()
         AppearancePreference.LIGHT -> false
         AppearancePreference.DARK -> true
     }
-    // the app's switch, or the phone's own contrast setting
-    val highContrast = increaseContrast || isSystemContrastIncreased()
+    // Material's contrast level: the app's switch asks for high, or whatever the phone is set to
+    val contrastLevel = maxOf(if (increaseContrast) 1f else 0f, systemContrastLevel())
 
-    val colorScheme = colorScheme(darkTheme, accent, highContrast)
+    // every colour role is generated from the accent, so all of them share its hue
+    val seed = accent.color(darkTheme)
+    val colorScheme = remember(seed, darkTheme, contrastLevel) { schemeFromSeed(seed, darkTheme, contrastLevel) }
+    val extended = remember(seed, darkTheme, contrastLevel) { extendedColors(seed, darkTheme, contrastLevel) }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -91,7 +85,8 @@ fun RadmonradioTheme(content: @Composable () -> Unit) {
         LocalDensity provides scaledDensity,
         LocalAccentChoice provides accent,
         LocalIsDarkTheme provides darkTheme,
-        LocalHighContrast provides highContrast
+        LocalHighContrast provides (contrastLevel >= 0.5f),
+        LocalExtendedColors provides extended
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -101,36 +96,18 @@ fun RadmonradioTheme(content: @Composable () -> Unit) {
     }
 }
 
-private fun colorScheme(dark: Boolean, accent: AccentChoice, highContrast: Boolean): ColorScheme {
-    val base = if (dark) {
-        darkColorScheme(primary = accent.color(dark), onPrimary = accent.onColor)
-    } else {
-        lightColorScheme(primary = accent.color(dark), onPrimary = accent.onColor)
-    }
-    if (!highContrast) return base
-
-    // darker text, stronger colours and solid backgrounds
-    val strongest = if (dark) Color.White else Color.Black
-    return base.copy(
-        primary = lerp(base.primary, strongest, 0.25f),
-        background = if (dark) Color.Black else Color.White,
-        surface = if (dark) Color.Black else Color.White,
-        onBackground = strongest,
-        onSurface = strongest,
-        onSurfaceVariant = lerp(base.onSurfaceVariant, strongest, 0.6f),
-        outline = lerp(base.outline, strongest, 0.5f),
-        outlineVariant = lerp(base.outlineVariant, strongest, 0.4f)
-    )
+/** The phone's own contrast setting (Android 14+): 0 standard, 0.5 medium, 1 high. */
+@Composable
+fun systemContrastLevel(): Float {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return 0f
+    val context = LocalContext.current
+    val uiMode = context.getSystemService(UiModeManager::class.java) ?: return 0f
+    return uiMode.contrast.coerceIn(0f, 1f)
 }
 
 /** True when the phone's own contrast setting is raised (Android 14+). */
 @Composable
-fun isSystemContrastIncreased(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
-    val context = LocalContext.current
-    val uiMode = context.getSystemService(UiModeManager::class.java) ?: return false
-    return uiMode.contrast >= 0.5f
-}
+fun isSystemContrastIncreased(): Boolean = systemContrastLevel() >= 0.5f
 
 // MARK: - Colour vision filter
 

@@ -1,6 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
-import com.radmon.radmonradio.ui.theme.LocalIsDarkTheme
+import com.radmon.radmonradio.ui.theme.extendedColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -101,8 +101,8 @@ internal fun PlaybackControl(mediaController: MediaController?) {
                 scaleY = scale
             },
         shape = CircleShape,
-        containerColor = MaterialTheme.colorScheme.onBackground,
-        contentColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         elevation = FloatingActionButtonDefaults.elevation(
             defaultElevation = 8.dp,
             pressedElevation = 12.dp
@@ -131,9 +131,8 @@ internal fun FavoriteToggle(viewModel: RadioViewModel, onLiked: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val isFav by viewModel.isCurrentFavoriteFlow().collectAsStateWithLifecycle(initialValue = false)
     val icon = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder
-    // the heart's filled colour, as on iOS: dark red on dark mode's white button, red on light mode's black one
-    val filledColor = if (LocalIsDarkTheme.current) PlayerPalette.favoriteFilled else PlayerPalette.error
-    val tint = if (isFav) filledColor else MaterialTheme.colorScheme.background
+    // a red tuned to sit on the inverse surface, like iOS's dark red on white / red on black
+    val tint = if (isFav) MaterialTheme.extendedColors.likedOnInverse else MaterialTheme.colorScheme.inverseOnSurface
     var lastClickTs by remember { mutableStateOf(0L) }
     var isPressed by remember { mutableStateOf(false) }
     val pressScale by animateFloatAsState(
@@ -143,7 +142,7 @@ internal fun FavoriteToggle(viewModel: RadioViewModel, onLiked: () -> Unit) {
     )
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.onBackground,
+        color = MaterialTheme.colorScheme.inverseSurface,
         shadowElevation = 8.dp,
         modifier = Modifier.graphicsLayer {
             scaleX = pressScale
@@ -196,12 +195,12 @@ internal fun SleepTimerButton(mediaController: MediaController?) {
 
     val remainingMs = endsAtMillis?.minus(nowMillis)
     val isActive = remainingMs != null && remainingMs > 0
-    val tint = MaterialTheme.colorScheme.background
+    val tint = MaterialTheme.colorScheme.inverseOnSurface
 
     Box {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.inverseSurface,
             shadowElevation = 8.dp
         ) {
             IconButton(

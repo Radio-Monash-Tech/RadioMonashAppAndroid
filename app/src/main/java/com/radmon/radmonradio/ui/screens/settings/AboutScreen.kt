@@ -104,7 +104,7 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
                 .statusBarsPadding()
                 .padding(start = 8.dp, top = 4.dp),
             colors = IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Black.copy(alpha = 0.35f),
+                containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f),
                 contentColor = Color.White
             )
         ) {
@@ -132,7 +132,7 @@ private fun Hero(background: Color) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.35f),
+                        0f to MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f),
                         0.3f to Color.Transparent,
                         0.7f to background.copy(alpha = 0.6f),
                         1f to background

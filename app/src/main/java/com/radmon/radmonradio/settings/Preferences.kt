@@ -18,21 +18,21 @@ enum class AppearancePreference(val key: String, val label: String) {
 
 // MARK: - Accent colour
 
-/** The app-wide accent colour, using the iOS system colours (light and dark variants). */
+/** The app-wide accent colour, seeded from the iOS system colours (light and dark variants), except Pink. */
 enum class AccentChoice(val key: String, val label: String, val light: Color, val dark: Color) {
     BLUE("blue", "Blue", Color(0xFF007AFF), Color(0xFF0A84FF)),
     PURPLE("purple", "Purple", Color(0xFFAF52DE), Color(0xFFBF5AF2)),
-    PINK("pink", "Pink", Color(0xFFFF2D55), Color(0xFFFF375F)),
+    // iOS's pink (#FF2D55) sits only 14° of hue from its red, so once Material moves it to tone 40/80
+    // it reads as crimson/salmon; this seed is shifted toward magenta so the scheme stays pink
+    PINK("pink", "Pink", Color(0xFFFF4F9A), Color(0xFFFF5CA3)),
     RED("red", "Red", Color(0xFFFF3B30), Color(0xFFFF453A)),
     ORANGE("orange", "Orange", Color(0xFFFF9500), Color(0xFFFF9F0A)),
     YELLOW("yellow", "Yellow", Color(0xFFFFCC00), Color(0xFFFFD60A)),
     GREEN("green", "Green", Color(0xFF34C759), Color(0xFF30D158)),
     GRAPHITE("graphite", "Graphite", Color(0xFF8E8E93), Color(0xFF8E8E93));
 
+    /** The seed the whole Material colour scheme is generated from. */
     fun color(dark: Boolean) = if (dark) this.dark else light
-
-    /** Text and icons drawn on top of the accent. */
-    val onColor: Color get() = if (this == YELLOW) Color.Black else Color.White
 
     companion object {
         fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: BLUE

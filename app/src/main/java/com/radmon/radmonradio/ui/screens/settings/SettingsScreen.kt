@@ -70,7 +70,9 @@ import com.radmon.radmonradio.settings.AppearancePreference
 import com.radmon.radmonradio.settings.ColourVision
 import com.radmon.radmonradio.settings.ColourVisionGroup
 import com.radmon.radmonradio.settings.TextSizePreference
+import com.radmon.radmonradio.ui.theme.LocalIsDarkTheme
 import com.radmon.radmonradio.ui.theme.isSystemContrastIncreased
+import com.radmon.radmonradio.ui.theme.schemeFromSeed
 
 @Composable
 fun SettingsScreen(
@@ -259,11 +261,10 @@ fun SettingsScreen(
 
 @Composable
 private fun AccentMenu(accent: AccentChoice) {
-    val dark = isSystemInDarkThemeForApp()
     var expanded by remember { mutableStateOf(false) }
     Box {
         MenuButton(onClick = { expanded = true }) {
-            Swatch(accent.color(dark))
+            Swatch(accentSwatch(accent))
             Spacer(Modifier.width(6.dp))
             Text(accent.label)
         }
@@ -271,7 +272,7 @@ private fun AccentMenu(accent: AccentChoice) {
             AccentChoice.entries.forEach { choice ->
                 DropdownMenuItem(
                     text = { Text(choice.label) },
-                    leadingIcon = { Swatch(choice.color(dark)) },
+                    leadingIcon = { Swatch(accentSwatch(choice)) },
                     trailingIcon = { if (choice == accent) Icon(Icons.Filled.Check, contentDescription = "Selected") },
                     onClick = {
                         AppSettings.setAccent(choice)
@@ -507,12 +508,12 @@ private fun VersionFooter(context: Context) {
 @Composable
 private fun groupedBackground(): Color = MaterialTheme.colorScheme.surfaceContainerLowest
 
-/** Whether the app is currently drawing dark, for the swatches; the accent's dark variant then. */
+/** The primary colour a choice actually produces in the current mode, so the swatch matches the app. */
 @Composable
-private fun isSystemInDarkThemeForApp(): Boolean =
-    MaterialTheme.colorScheme.background.luminance() < 0.5f
-
-private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+private fun accentSwatch(choice: AccentChoice): Color {
+    val dark = LocalIsDarkTheme.current
+    return remember(choice, dark) { schemeFromSeed(choice.color(dark), dark, 0f).primary }
+}
 
 /** e.g. "a2.5 (2)". */
 internal fun appVersion(context: Context, withBuild: Boolean = true): String {

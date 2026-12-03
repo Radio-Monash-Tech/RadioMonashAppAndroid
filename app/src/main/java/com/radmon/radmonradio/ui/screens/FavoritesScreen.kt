@@ -1,5 +1,6 @@
 /** Favorites screen displaying user-liked tracks with swipe-to-delete. */
 package com.radmon.radmonradio.ui.screens
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -91,10 +92,6 @@ navigationIcon = {
                         readOnly = true,
                         label = { Text("Artist") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color.White.copy(alpha = 0.3f),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f)
-                        ),
                         modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).widthIn(min = 160.dp)
                     )
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -157,7 +154,8 @@ navigationIcon = {
                                 SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
                                 else -> Alignment.Center
                             }
-                            val color = Color(0xFFB00020)
+                            // Material's destructive swipe: error container with its on-colour
+                            val color = MaterialTheme.colorScheme.errorContainer
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -168,7 +166,7 @@ navigationIcon = {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.9f)
+                                    tint = MaterialTheme.colorScheme.onErrorContainer
                                 )
                             }
                         },
@@ -178,7 +176,7 @@ navigationIcon = {
                             )
                         }
                     )
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                    HorizontalDivider()
                 }
             }
         }

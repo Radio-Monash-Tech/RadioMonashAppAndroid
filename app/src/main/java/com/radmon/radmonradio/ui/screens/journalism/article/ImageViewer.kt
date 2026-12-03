@@ -1,6 +1,7 @@
 /** Full-screen photo from an article, with pinch, pan and double-tap zoom (mirrors iOS's ImageViewer). */
 package com.radmon.radmonradio.ui.screens.journalism.article
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -105,7 +106,7 @@ fun ImageViewer(url: String, sourceBounds: Rect?, onDismiss: () -> Unit) {
                 .fillMaxSize()
                 .onGloballyPositioned { viewerBounds = it.boundsOnScreen(view) }
                 // the black fades in as the photo grows
-                .background(Color.Black.copy(alpha = progress.value))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = progress.value))
         ) {
             if (loadFailed) {
                 // neither size loaded

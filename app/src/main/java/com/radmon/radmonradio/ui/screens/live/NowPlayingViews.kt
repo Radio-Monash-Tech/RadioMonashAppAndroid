@@ -140,7 +140,7 @@ internal fun ArtworkDisplayWithBuffering(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.4f))
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
                 )
             }
             AnimatedVisibility(
@@ -241,7 +241,7 @@ private fun ErrorStateDisplay(
         Icon(
             imageVector = Icons.Default.Warning,
             contentDescription = null,
-            tint = PlayerPalette.error,
+            tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(48.dp)
         )
         Text(

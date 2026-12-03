@@ -1,5 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.Box
@@ -61,7 +62,7 @@ internal fun HeartBurstOverlay(
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = null,
-                    tint = PlayerPalette.error,
+                    tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(with(density) { h.sizeDp.dp })
                 )
             }
