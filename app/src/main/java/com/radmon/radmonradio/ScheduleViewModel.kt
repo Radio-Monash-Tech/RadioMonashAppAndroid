@@ -2,6 +2,9 @@
 
 package com.radmon.radmonradio
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import com.radmon.radmonradio.playback.NowPlayingInfo
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -75,6 +78,11 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
                     syncReminders()
                 }
             }
+        }
+
+        // the notification names the on-air show's hosts from this schedule
+        viewModelScope.launch {
+            _uiState.map { it.shows }.distinctUntilChanged().collect { NowPlayingInfo.updateSchedule(it) }
         }
 
         // rebuild reminders whenever the followed set (or later, the schedule) changes

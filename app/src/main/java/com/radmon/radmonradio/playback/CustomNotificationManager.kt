@@ -89,18 +89,7 @@ class CustomNotificationManager(
         unregisterPlayerListener()
         dismissNotification()
         cancelPauseTimeout()
-        recycleBitmap()
-    }
-    
-    private fun recycleBitmap() {
-        currentLargeIcon?.let {
-            if (!it.isRecycled) {
-                try {
-                    it.recycle()
-                } catch (e: Exception) {
-                }
-            }
-        }
+        // never recycled: Coil's memory cache may still hand the same bitmap out
         currentLargeIcon = null
     }
     
@@ -136,6 +125,8 @@ class CustomNotificationManager(
     
     @SuppressLint("MissingPermission")
     private var currentLargeIcon: Bitmap? = null
+    // the artwork currentLargeIcon was loaded from, so play/pause doesn't reload it
+    private var currentArtworkUrl: String? = null
     private var currentAccentColor: Int = DEFAULT_ACCENT
     @Volatile
     private var timeoutHandler: Handler? = null
@@ -148,11 +139,13 @@ class CustomNotificationManager(
         val isPlaying = player.isPlaying
         val notification = buildNotification(isPlaying, metadata.title?.toString(), metadata.artist?.toString(), currentLargeIcon)
         val artworkUrl = metadata.artworkUri?.toString()
-        if (artworkUrl != null) {
-            loadAndCacheArtwork(artworkUrl, isPlaying)
-        } else {
+        if (artworkUrl == null) {
+            currentArtworkUrl = null
             currentLargeIcon = null
             currentAccentColor = DEFAULT_ACCENT
+        } else if (artworkUrl != currentArtworkUrl) {
+            currentArtworkUrl = artworkUrl
+            loadAndCacheArtwork(artworkUrl)
         }
         manageForegroundServiceState(notification, isPlaying)
     }
@@ -204,30 +197,24 @@ class CustomNotificationManager(
     }
     
     @SuppressLint("MissingPermission")
-    private fun loadAndCacheArtwork(artworkUrl: String, isPlaying: Boolean) {
+    private fun loadAndCacheArtwork(artworkUrl: String) {
         val request = ImageRequest.Builder(service)
             .data(artworkUrl)
             .allowHardware(false)
             .target(
                 onSuccess = { result ->
-                    val bmp = (result as BitmapDrawable).bitmap
-                    currentLargeIcon?.let { oldBitmap ->
-                        if (!oldBitmap.isRecycled && oldBitmap != bmp) {
-                            try {
-                                oldBitmap.recycle()
-                            } catch (e: Exception) {
-                            }
-                        }
-                    }
+                    // a newer song's artwork has been asked for since
+                    if (isDestroyed || artworkUrl != currentArtworkUrl) return@target
+                    val bmp = (result as? BitmapDrawable)?.bitmap ?: return@target
                     currentLargeIcon = bmp
                     Palette.from(bmp).generate { palette ->
-                        if (isDestroyed) return@generate
+                        if (isDestroyed || artworkUrl != currentArtworkUrl) return@generate
                         currentAccentColor = palette?.getVibrantColor(DEFAULT_ACCENT)
                             ?: palette?.getDominantColor(DEFAULT_ACCENT)
                             ?: DEFAULT_ACCENT
                         val metadata = player.mediaMetadata
                         val notif = buildNotification(
-                            isPlaying,
+                            player.isPlaying,
                             metadata?.title?.toString(),
                             metadata?.artist?.toString(),
                             currentLargeIcon

@@ -1,4 +1,5 @@
 package com.radmon.radmonradio
+import com.radmon.radmonradio.playback.NowPlayingInfo
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.radmon.radmonradio.data.repository.RadioRepository
@@ -109,6 +110,16 @@ nextPollDelay = calculateBackoffDelay()
                 connectivity = Connectivity.GOOD
             )
         }
+        // the notification shows the same: the song's cover, or the show with the station image
+        val shown = _uiState.value
+        NowPlayingInfo.update(
+            NowPlayingInfo.OnAir(
+                title = shown.songTitle,
+                artist = shown.artistName,
+                showName = liveShow?.name,
+                artworkUrl = shown.artworkUrl
+            )
+        )
         resetErrorState()
     }
 

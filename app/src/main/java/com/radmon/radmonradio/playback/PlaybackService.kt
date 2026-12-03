@@ -3,6 +3,8 @@
  * Handles MediaSession, notifications, and listening time tracking.
  */
 package com.radmon.radmonradio.playback
+import android.net.Uri
+import androidx.media3.common.MediaMetadata
 import android.content.Intent
 import android.util.Log
 import androidx.media3.common.AudioAttributes
@@ -48,6 +50,28 @@ class PlaybackService : MediaSessionService() {
         initializeMediaSession()
         initializeNotificationManager()
         watchSleepTimer()
+        watchNowPlaying()
+    }
+
+    // puts the Live page's now playing on the stream item, so the notification and lock screen
+    // show the song's cover (or the station image during a show) instead of the stream's own tags
+    private fun watchNowPlaying() {
+        serviceScope.launch {
+            NowPlayingInfo.entry.collect { track ->
+                val player = player ?: return@collect
+                if (track == null || player.mediaItemCount == 0) return@collect
+                val item = player.getMediaItemAt(0)
+                val metadata = MediaMetadata.Builder()
+                    .setTitle(track.title)
+                    .setArtist(track.subtitle)
+                    .setStation(NowPlayingInfo.STATION_NAME)
+                    .setArtworkUri(Uri.parse(track.artworkUrl))
+                    .build()
+                if (item.mediaMetadata == metadata) return@collect
+                // same uri and live settings, so the player updates it in place without rebuffering
+                player.replaceMediaItem(0, item.buildUpon().setMediaMetadata(metadata).build())
+            }
+        }
     }
 
     // pauses the stream when the sleep timer set on the Live page runs out
