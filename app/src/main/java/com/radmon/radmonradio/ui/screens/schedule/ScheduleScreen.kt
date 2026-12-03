@@ -1,6 +1,7 @@
 /** The Schedule tab: a day picker and that day's shows. */
 package com.radmon.radmonradio.ui.screens.schedule
 
+import com.radmon.radmonradio.ui.components.OfflineNote
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,8 +49,6 @@ import com.radmon.radmonradio.SchedulePhase
 import com.radmon.radmonradio.ScheduleViewModel
 import com.radmon.radmonradio.util.MelbourneTime
 import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,7 +92,7 @@ fun ScheduleScreen(
                     )
 
                     uiState.offlineCopyAt?.let { savedAt ->
-                        OfflineNote(savedAt = savedAt, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                        OfflineNote(savedAt = savedAt, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                     }
 
                     ScheduleContent(
@@ -303,30 +299,3 @@ private fun EmptyState(
     }
 }
 
-@Composable
-private fun OfflineNote(savedAt: Instant, modifier: Modifier = Modifier) {
-    val formatter = DateTimeFormatter.ofPattern("d MMM, HH:mm").withZone(ZoneId.systemDefault())
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Filled.CloudOff,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Showing a saved copy from ${formatter.format(savedAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}

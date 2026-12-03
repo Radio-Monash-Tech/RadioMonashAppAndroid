@@ -31,12 +31,13 @@ fun ArticleFooter(
     article: Article,
     isSaved: Boolean,
     onToggleSave: () -> Unit,
+    isDownloaded: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        ArticleByline(article, modifier = Modifier.weight(1f), isSaved = isSaved)
+        ArticleByline(article, modifier = Modifier.weight(1f), isSaved = isSaved, isDownloaded = isDownloaded)
         Box {
             IconButton(onClick = { expanded = true }, modifier = Modifier.size(width = 44.dp, height = 32.dp)) {
                 Icon(

@@ -1,6 +1,7 @@
 /** The Journalism tab: topic filter chips, a lead feature card, then a list of article rows. */
 package com.radmon.radmonradio.ui.screens.journalism
 
+import com.radmon.radmonradio.ui.components.OfflineNote
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -60,9 +58,6 @@ import com.radmon.radmonradio.JournalismViewModel
 import com.radmon.radmonradio.data.model.Article
 import com.radmon.radmonradio.data.model.ArticleTopic
 import com.radmon.radmonradio.util.squarespaceSized
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,6 +67,7 @@ fun JournalismScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val downloadedIds by viewModel.downloadedIds.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.loadIfNeeded()
@@ -100,7 +96,7 @@ fun JournalismScreen(
                         OfflineNote(savedAt, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                     }
                 }
-                journalismContent(uiState, savedIds, viewModel::toggleSaved, onOpenArticle, onRetry = { viewModel.refresh() }, onLoadMore = { viewModel.loadMore() })
+                journalismContent(uiState, savedIds, downloadedIds, viewModel::toggleSaved, onOpenArticle, onRetry = { viewModel.refresh() }, onLoadMore = { viewModel.loadMore() })
             }
         }
     }
@@ -109,6 +105,7 @@ fun JournalismScreen(
 private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
     uiState: JournalismUiState,
     savedIds: Set<String>,
+    downloadedIds: Set<String>,
     onToggleSave: (Article) -> Unit,
     onOpenArticle: (Article) -> Unit,
     onRetry: () -> Unit,
@@ -153,6 +150,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
             LeadCard(
                 article = lead,
                 isSaved = lead.id in savedIds,
+                isDownloaded = lead.id in downloadedIds,
                 onToggleSave = { onToggleSave(lead) },
                 onClick = { onOpenArticle(lead) }
             )
@@ -168,6 +166,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.journalismContent(
             ArticleRow(
                 article,
                 isSaved = article.id in savedIds,
+                isDownloaded = article.id in downloadedIds,
                 onToggleSave = { onToggleSave(article) },
                 onClick = { onOpenArticle(article) }
             )
@@ -261,6 +260,7 @@ private fun TopicChip(label: String, on: Boolean, onClick: () -> Unit) {
 private fun LeadCard(
     article: Article,
     isSaved: Boolean,
+    isDownloaded: Boolean,
     onToggleSave: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -314,6 +314,7 @@ private fun LeadCard(
                 ArticleFooter(
                     article,
                     isSaved = isSaved,
+                    isDownloaded = isDownloaded,
                     onToggleSave = onToggleSave,
                     modifier = Modifier.padding(top = 8.dp)
                 )
@@ -328,6 +329,7 @@ private fun LeadCard(
 private fun ArticleRow(
     article: Article,
     isSaved: Boolean,
+    isDownloaded: Boolean,
     onToggleSave: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -361,6 +363,7 @@ private fun ArticleRow(
                 ArticleFooter(
                     article,
                     isSaved = isSaved,
+                    isDownloaded = isDownloaded,
                     onToggleSave = onToggleSave
                 )
             }
@@ -438,30 +441,3 @@ private fun EmptyState(
     }
 }
 
-@Composable
-private fun OfflineNote(savedAt: Instant, modifier: Modifier = Modifier) {
-    val formatter = DateTimeFormatter.ofPattern("d MMM, HH:mm").withZone(ZoneId.systemDefault())
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Filled.CloudOff,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "Showing a saved copy from ${formatter.format(savedAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}

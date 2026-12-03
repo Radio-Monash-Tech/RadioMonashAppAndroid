@@ -65,6 +65,8 @@ fun MiniPlayer(
         sync()
         onDispose { controller.removeListener(listener) }
     }
+    // with no internet, play shows a prompt instead (as iOS's system alert does)
+    val playWhenOnline = rememberPlayWhenOnline { mediaController?.play() }
     // waiting to reconnect after a drop looks the same as connecting, as on iOS
     val isReconnecting by StreamStatus.isReconnecting.collectAsStateWithLifecycle()
 
@@ -119,7 +121,7 @@ fun MiniPlayer(
             }
             Spacer(Modifier.width(8.dp))
             IconButton(
-                onClick = { if (isPlaying) mediaController?.pause() else mediaController?.play() },
+                onClick = { if (isPlaying) mediaController?.pause() else playWhenOnline() },
                 enabled = mediaController != null
             ) {
                 if (isBuffering || isReconnecting) {

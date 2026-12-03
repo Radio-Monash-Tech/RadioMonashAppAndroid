@@ -55,6 +55,11 @@ class JournalismViewModel(application: Application) : AndroidViewModel(applicati
         .map { list -> list.mapTo(HashSet()) { it.article.id } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    /** Ids of the saved articles whose photos are downloaded for offline reading. */
+    val downloadedIds: StateFlow<Set<String>> = savedRepository.savedArticles
+        .map { list -> list.filter { it.isDownloaded }.mapTo(HashSet()) { it.article.id } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
     private val _uiState = MutableStateFlow(JournalismUiState())
     val uiState: StateFlow<JournalismUiState> = _uiState.asStateFlow()
 
@@ -191,7 +196,7 @@ class JournalismViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private fun errorMessage(error: Throwable): String = when (error) {
-        is UnknownHostException -> "You're offline. Connect to the internet to see articles."
+        is UnknownHostException -> "You're offline. Saved articles are still available in your Library."
         is SocketTimeoutException -> "Connection timed out. Try again."
         is IOException -> "Couldn't load articles. Check your connection."
         else -> "Couldn't load articles."

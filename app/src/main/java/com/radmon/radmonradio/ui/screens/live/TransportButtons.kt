@@ -1,5 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
+import com.radmon.radmonradio.ui.components.rememberPlayWhenOnline
 import com.radmon.radmonradio.ui.theme.extendedColors
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
@@ -85,12 +86,14 @@ internal fun PlaybackControl(mediaController: MediaController?) {
             mediaController.removeListener(listener)
         }
     }
+    // with no internet, play shows a prompt instead (as iOS's system alert does)
+    val playWhenOnline = rememberPlayWhenOnline { mediaController?.play() }
     FloatingActionButton(
         onClick = {
             val now = System.currentTimeMillis()
             if (now - lastClickTs < 300) return@FloatingActionButton
             lastClickTs = now
-            if (isPlaying) mediaController?.pause() else mediaController?.play()
+            if (isPlaying) mediaController?.pause() else playWhenOnline()
         },
         modifier = Modifier
             .size(72.dp)
