@@ -50,7 +50,7 @@ internal fun PlayerControlsSection(
             VolumeControl(mediaController = mediaController)
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                SleepTimerButton(mediaController = mediaController)
+                SleepTimerButton()
                 PlaybackControl(mediaController = mediaController)
                 FavoriteToggle(viewModel = viewModel, onLiked = onLiked)
             }

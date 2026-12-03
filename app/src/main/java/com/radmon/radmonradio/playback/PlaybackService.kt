@@ -21,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @UnstableApi
@@ -52,6 +54,19 @@ class PlaybackService : MediaSessionService() {
         }
         cm.registerDefaultNetworkCallback(cb)
         connectivityCallback = cb
+        watchSleepTimer()
+    }
+
+    // pauses the stream when the sleep timer set on the Live page runs out
+    private fun watchSleepTimer() {
+        serviceScope.launch {
+            SleepTimer.endsAtMillis.collectLatest { endsAt ->
+                if (endsAt == null) return@collectLatest
+                delay((endsAt - System.currentTimeMillis()).coerceAtLeast(0L))
+                player?.pause()
+                SleepTimer.cancel()
+            }
+        }
     }
     
     private fun initializeStatsRepository() {
@@ -62,7 +77,9 @@ class PlaybackService : MediaSessionService() {
         player = createConfiguredPlayer().apply {
             addListener(createPlayerListener())
             setMediaItem(createStreamMediaItem())
-            playWhenReady = true
+            // ready but paused: the app plays on launch only with "Resume on Launch" on,
+            // and the tile, shortcuts and notification send their own play command
+            playWhenReady = false
             prepare()
         }
     }

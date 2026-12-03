@@ -38,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +56,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.radmon.radmonradio.R
 import com.radmon.radmonradio.RadioViewModel
-import kotlinx.coroutines.Job
+import com.radmon.radmonradio.playback.SleepTimer
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** The big round play/pause button. */
 @Composable
@@ -176,13 +174,14 @@ internal fun FavoriteToggle(viewModel: RadioViewModel, onLiked: () -> Unit) {
     }
 }
 
-/** The alarm button with a menu of sleep-timer durations and a live countdown. */
+/**
+ * The alarm button with a menu of sleep-timer durations and a live countdown.
+ * The timer itself lives in [SleepTimer] and PlaybackService, so it keeps running off this page.
+ */
 @Composable
-internal fun SleepTimerButton(mediaController: MediaController?) {
-    val scope = rememberCoroutineScope()
+internal fun SleepTimerButton() {
     var menuExpanded by remember { mutableStateOf(false) }
-    var timerJob by remember { mutableStateOf<Job?>(null) }
-    var endsAtMillis by remember { mutableStateOf<Long?>(null) }
+    val endsAtMillis by SleepTimer.endsAtMillis.collectAsStateWithLifecycle()
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
 
     // ticks every second while a timer is running, to keep the countdown text live
@@ -242,9 +241,7 @@ internal fun SleepTimerButton(mediaController: MediaController?) {
                     text = { Text("Turn Off Timer") },
                     onClick = {
                         menuExpanded = false
-                        timerJob?.cancel()
-                        timerJob = null
-                        endsAtMillis = null
+                        SleepTimer.cancel()
                     }
                 )
             }
@@ -253,14 +250,8 @@ internal fun SleepTimerButton(mediaController: MediaController?) {
                     text = { Text(if (minutes == 60) "1 hour" else "$minutes minutes") },
                     onClick = {
                         menuExpanded = false
-                        timerJob?.cancel()
                         nowMillis = System.currentTimeMillis()
-                        endsAtMillis = nowMillis + minutes * 60_000L
-                        timerJob = scope.launch {
-                            delay(minutes * 60_000L)
-                            mediaController?.pause()
-                            endsAtMillis = null
-                        }
+                        SleepTimer.start(minutes)
                     }
                 )
             }

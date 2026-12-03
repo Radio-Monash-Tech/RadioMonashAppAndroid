@@ -83,6 +83,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         configureEdgeToEdgeDisplay()
         Perf.init(applicationContext)
+        // like iOS: load the schedule at launch so show reminders are kept up to date
+        scheduleViewModel.loadIfNeeded()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val sm = getSystemService(ShortcutManager::class.java)

@@ -57,13 +57,23 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
 
     val week: List<LocalDate> get() = MelbourneTime.weekDays()
 
+    // reminders are rebuilt from scratch, so wait until both inputs are loaded;
+    // rebuilding from an empty list would cancel every pending reminder
+    private var showsKnown = false
+    private var followedKnown = false
+
     init {
         ShowReminderScheduler.ensureChannel(application)
 
         // show the saved copy straight away; the first load replaces it
         viewModelScope.launch {
             scheduleRepository.cachedShows()?.let { (shows, _) ->
-                _uiState.update { it.copy(shows = shows) }
+                // a fresh load may already have finished; don't put the older copy back over it
+                if (!showsKnown) {
+                    _uiState.update { it.copy(shows = shows) }
+                    showsKnown = true
+                    syncReminders()
+                }
             }
         }
 
@@ -71,6 +81,7 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             scheduleRepository.followedShowIds.collect { ids ->
                 _uiState.update { it.copy(followedIds = ids) }
+                followedKnown = true
                 syncReminders()
             }
         }
@@ -129,6 +140,7 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
                     loadedAt = Instant.now()
                     scheduleRepository.saveCache(shows)
                     _uiState.update { it.copy(shows = shows, phase = SchedulePhase.Loaded, offlineCopyAt = null) }
+                    showsKnown = true
                     syncReminders()
                 }
                 .onFailure { error ->
@@ -145,6 +157,8 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun syncReminders() {
+        // turning reminders off always clears them; otherwise wait until there's something to rebuild from
+        if (AppSettings.showReminders.value && !(showsKnown && followedKnown)) return
         val state = _uiState.value
         ShowReminderScheduler.sync(getApplication(), state.shows, state.followedIds)
     }
