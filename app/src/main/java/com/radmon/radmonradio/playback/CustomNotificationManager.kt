@@ -53,6 +53,36 @@ class CustomNotificationManager(
     private fun displayInitialNotification() {
         updateNotification()
     }
+
+    /**
+     * Called each time the service is started. A start through startForegroundService() (the app at launch,
+     * the quick settings tile, the notification's buttons) must be followed by startForeground() within
+     * seconds, or Android reports the app as not responding. Waiting for playback isn't enough: offline,
+     * or while paused, the stream never plays. So go foreground now, then drop back if nothing is playing.
+     */
+    @SuppressLint("MissingPermission")
+    fun onServiceStarted() {
+        if (isDestroyed) return
+        val metadata = player.mediaMetadata
+        val isPlaying = player.isPlaying
+        val notification = buildNotification(isPlaying, metadata.title?.toString(), metadata.artist?.toString(), currentLargeIcon)
+        try {
+            ServiceCompat.startForeground(
+                service,
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            )
+            hasStartedForeground = true
+        } catch (e: Exception) {
+            // not allowed right now (e.g. a plain start from the background); nothing is owed then
+            return
+        }
+        if (!isPlaying) {
+            ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_DETACH)
+            schedulePauseTimeout()
+        }
+    }
     
     fun hideNotification() {
         isDestroyed = true

@@ -18,6 +18,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.radmon.radmonradio.data.repository.ListeningStatsRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -33,7 +34,10 @@ class PlaybackService : MediaSessionService() {
     private var statsRepository: ListeningStatsRepository? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isServiceStarted = false
-    private var connectivityCallback: android.net.ConnectivityManager.NetworkCallback? = null
+    // reconnecting, like iOS's RadioStream: only a stream that was playing retries
+    private var wasPlaying = false
+    private var reconnectAttempts = 0
+    private var reconnectJob: Job? = null
     @Volatile
     private var isDestroyed = false
     override fun onCreate() {
@@ -43,17 +47,6 @@ class PlaybackService : MediaSessionService() {
         initializeMediaPlayer()
         initializeMediaSession()
         initializeNotificationManager()
-        val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) {
-                super.onAvailable(network)
-                if (!isDestroyed) {
-                    serviceScope.launch { attemptRecovery() }
-                }
-            }
-        }
-        cm.registerDefaultNetworkCallback(cb)
-        connectivityCallback = cb
         watchSleepTimer()
     }
 
@@ -117,13 +110,30 @@ class PlaybackService : MediaSessionService() {
         return object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 Log.e(TAG, "Playback error encountered: ${error.message}", error)
-                handlePlaybackError(error)
+                streamDropped()
             }
             override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
                 logPlaybackStateChange(playbackState)
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 handlePlaybackStateForStats(isPlaying)
+                if (isPlaying) {
+                    wasPlaying = true
+                    reconnectAttempts = 0
+                    StreamStatus.clear()
+                }
+            }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) {
+                    startFresh()
+                } else {
+                    // paused: stop any reconnect and forget the old connection's history
+                    reconnectJob?.cancel()
+                    reconnectJob = null
+                    reconnectAttempts = 0
+                    wasPlaying = false
+                    StreamStatus.clear()
+                }
             }
         }
     }
@@ -180,34 +190,59 @@ notificationManager = CustomNotificationManager(
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
     }
 
-    private fun handlePlaybackError(error: PlaybackException) {
-        when (error.errorCode) {
-            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-            PlaybackException.ERROR_CODE_TIMEOUT -> {
-                attemptRecovery()
-            }
-            else -> {
-                Log.e(TAG, "Non-recoverable error: ${error.errorCode}")
-            }
+    // MARK: - Connecting and reconnecting, mirroring iOS's RadioStream
+
+    /** Play pressed (in the app, notification, tile or shortcut): a failed or stopped stream connects again, at live. */
+    private fun startFresh() {
+        val player = player ?: return
+        reconnectJob?.cancel()
+        reconnectJob = null
+        reconnectAttempts = 0
+        StreamStatus.clear()
+        if (player.playbackState == Player.STATE_IDLE) {
+            player.seekToDefaultPosition()
+            player.prepare()
         }
     }
-    
-    private fun attemptRecovery() {
-        if (isDestroyed) {
-            Log.w(TAG, "Skipping recovery - service destroyed")
+
+    /**
+     * The connection failed or dropped. A stream that was playing reconnects with longer waits each time
+     * (1, 2, 4, 8, 16, 16 seconds); a first connection fails straight away. Failing shows no message:
+     * the play button goes back to play and the badge reads OFFLINE, as on iOS.
+     */
+    private fun streamDropped() {
+        val player = player ?: return
+        if (isDestroyed || !player.playWhenReady) return
+        val isRecovering = wasPlaying || reconnectAttempts > 0
+        if (!isRecovering || reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+            fail()
             return
         }
-        Log.w(TAG, "Attempting playback recovery")
-        player?.apply {
-            try {
-                stop()
-                prepare()
-                play()
-            } catch (e: Exception) {
-                Log.e(TAG, "Recovery failed", e)
-            }
+        reconnectAttempts++
+        val delayMs = minOf(16_000L, 1_000L shl (reconnectAttempts - 1))
+        Log.w(TAG, "Stream dropped, reconnect $reconnectAttempts in ${delayMs}ms")
+        StreamStatus.reconnecting()
+        reconnectJob?.cancel()
+        reconnectJob = serviceScope.launch {
+            delay(delayMs)
+            val current = this@PlaybackService.player ?: return@launch
+            // paused while waiting: leave it
+            if (!current.playWhenReady) return@launch
+            current.seekToDefaultPosition()
+            current.prepare()
         }
+    }
+
+    private fun fail() {
+        reconnectJob?.cancel()
+        reconnectJob = null
+        reconnectAttempts = 0
+        wasPlaying = false
+        StreamStatus.failed()
+        // back to paused, so the next play starts a fresh connection
+        player?.pause()
+        // pause() clears the status via onPlayWhenReadyChanged; keep the failure showing
+        StreamStatus.failed()
     }
     
     private fun logPlaybackStateChange(@Player.State state: Int) {
@@ -228,6 +263,8 @@ notificationManager = CustomNotificationManager(
         super.onStartCommand(intent, flags, startId)
 
         isServiceStarted = true
+        // answer the startForegroundService() that may have started us, before anything can fail
+        notificationManager?.onServiceStarted()
         handleIntentAction(intent?.action)
 
         return START_STICKY
@@ -271,9 +308,6 @@ notificationManager = CustomNotificationManager(
     override fun onDestroy() {
         Log.d(TAG, "Service cleanup initiated")
         isDestroyed = true
-        val cm = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        connectivityCallback?.let { runCatching { cm.unregisterNetworkCallback(it) } }
-        connectivityCallback = null
         releaseResources()
         super.onDestroy()
     }
@@ -326,6 +360,7 @@ notificationManager = null
         private const val ACTION_PAUSE = "com.radmon.radmonradio.PAUSE"
         const val ACTION_TOGGLE_MUTE = "com.radmon.radmonradio.TOGGLE_MUTE"
         private const val STREAM_URL = "https://radio-monash.radiocult.fm/stream"
+        private const val MAX_RECONNECT_ATTEMPTS = 6
         private const val ALLOCATOR_TRIM_THRESHOLD = 16
         private const val MIN_BUFFER_MS = 15000
         private const val MAX_BUFFER_MS = 50000

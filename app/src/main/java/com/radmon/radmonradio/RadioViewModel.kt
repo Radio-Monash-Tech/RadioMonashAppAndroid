@@ -1,7 +1,3 @@
-/**
- * Main ViewModel for radio playback and track information.
- * Manages radio state, metadata fetching, favorites, and song finding functionality.
- */
 package com.radmon.radmonradio
 import android.util.Log
 import androidx.lifecycle.viewModelScope
@@ -25,20 +21,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
-sealed class LoadingState {
-    
-    data object Idle : LoadingState()
-    
-    data object Loading : LoadingState()
-    
-    data object Success : LoadingState()
-    
-    data class Error(
-        val message: String,
-        val canRetry: Boolean = true
-    ) : LoadingState()
-}
-
 enum class Connectivity {
     GOOD,
     WEAK,
@@ -50,10 +32,8 @@ data class RadioUiState(
     // null while a show is on air and no specific song is identified, matching iOS's displayArtist
     val artistName: String? = DEFAULT_ARTIST,
     val artworkUrl: String = DEFAULT_ARTWORK_URL,
-    val loadingState: LoadingState = LoadingState.Loading,
     val connectivity: Connectivity = Connectivity.GOOD,
-    val isRefreshing: Boolean = false,
-    val consecutiveErrors: Int = 0
+    val isRefreshing: Boolean = false
 ) {
     companion object {
         private const val DEFAULT_TITLE = "Radio Monash"
@@ -86,13 +66,6 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             fetchMetadata()
             delay(REFRESH_DISPLAY_DURATION_MS)
             _uiState.update { it.copy(isRefreshing = false) }
-        }
-    }
-    
-    fun retry() {
-        resetErrorState()
-        if (pollingJob?.isActive != true) {
-            initializeMetadataPolling()
         }
     }
     
@@ -133,9 +106,7 @@ nextPollDelay = calculateBackoffDelay()
                 songTitle = liveShow?.name ?: nowPlaying.title,
                 artistName = if (liveShow != null) null else nowPlaying.artist,
                 artworkUrl = if (showsStationLogo) RadioUiState.DEFAULT_ARTWORK_URL else nowPlaying.artworkUrl!!,
-                loadingState = LoadingState.Success,
-                connectivity = Connectivity.GOOD,
-                consecutiveErrors = 0
+                connectivity = Connectivity.GOOD
             )
         }
         resetErrorState()
@@ -165,12 +136,11 @@ nextPollDelay = calculateBackoffDelay()
         }
     }
 
+    // like iOS: keep showing the last song, and let the badge say what's wrong
     private fun handleErrorResponse(error: Throwable) {
         Log.e(TAG, "Metadata fetch error", error)
-        updateErrorState(
-            message = determineErrorMessage(error),
-            recoverable = repository.isRecoverableError(error)
-        )
+        val isOffline = error is java.net.UnknownHostException || error is java.net.ConnectException
+        _uiState.update { it.copy(connectivity = if (isOffline) Connectivity.OFFLINE else Connectivity.WEAK) }
     }
     
     private fun calculateBackoffDelay(): Long {
@@ -180,34 +150,6 @@ nextPollDelay = calculateBackoffDelay()
             }
         } else {
             MAX_BACKOFF_DELAY_MS
-        }
-    }
-    
-    private fun updateErrorState(message: String, recoverable: Boolean) {
-        _uiState.update { currentState ->
-            val newErrorCount = currentState.consecutiveErrors + 1
-            currentState.copy(
-                loadingState = LoadingState.Error(message, recoverable),
-                connectivity = assessConnectivity(newErrorCount),
-                consecutiveErrors = newErrorCount
-            )
-        }
-    }
-
-    private fun assessConnectivity(errorCount: Int): Connectivity {
-        return when {
-            errorCount <= 1 -> Connectivity.GOOD
-            errorCount == 2 -> Connectivity.WEAK
-            else -> Connectivity.OFFLINE
-        }
-    }
-    
-    private fun determineErrorMessage(error: Throwable): String {
-        return when (error) {
-            is java.net.UnknownHostException -> ERROR_MESSAGE_NO_CONNECTION
-            is java.net.SocketTimeoutException -> ERROR_MESSAGE_TIMEOUT
-            is java.io.IOException -> ERROR_MESSAGE_NETWORK_ERROR
-            else -> ERROR_MESSAGE_GENERIC
         }
     }
     
@@ -294,10 +236,6 @@ nextPollDelay = calculateBackoffDelay()
         private const val POST_TRACK_FETCH_DELAY_MS = 2000L
         private const val REFRESH_DISPLAY_DURATION_MS = 500L
         private const val MILLISECONDS_PER_SECOND = 1000L
-        private const val ERROR_MESSAGE_NO_CONNECTION = "No internet connection"
-        private const val ERROR_MESSAGE_TIMEOUT = "Connection timeout. Please try again"
-        private const val ERROR_MESSAGE_NETWORK_ERROR = "Network error. Check your connection"
-        private const val ERROR_MESSAGE_GENERIC = "Unable to load track info. Tap to retry"
     }
 }
 

@@ -18,7 +18,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,18 +27,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,15 +47,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.radmon.radmonradio.LoadingState
 import com.radmon.radmonradio.RadioUiState
 
-/** The big cover-art card, with a pulsing glow, loading spinner, and buffering overlay. */
+/** The big cover-art card, with a pulsing glow, dimmed with a spinner while the stream connects (as on iOS). */
 @Composable
 internal fun ArtworkDisplayWithBuffering(
     artworkUrl: String,
-    isLoading: Boolean,
-    isBuffering: Boolean,
+    isBusy: Boolean,
     onDoubleTap: () -> Unit = {}
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "glow")
@@ -115,17 +105,6 @@ internal fun ArtworkDisplayWithBuffering(
                 contentScale = ContentScale.Crop
             )
         }
-        AnimatedVisibility(
-            visible = isLoading,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut()
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(56.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                strokeWidth = 4.dp
-            )
-        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -133,7 +112,7 @@ internal fun ArtworkDisplayWithBuffering(
             contentAlignment = Alignment.Center
         ) {
             AnimatedVisibility(
-                visible = isBuffering,
+                visible = isBusy,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
@@ -144,7 +123,7 @@ internal fun ArtworkDisplayWithBuffering(
                 )
             }
             AnimatedVisibility(
-                visible = isBuffering,
+                visible = isBusy,
                 enter = fadeIn() + scaleIn(),
                 exit = fadeOut() + scaleOut()
             ) {
@@ -160,113 +139,54 @@ internal fun ArtworkDisplayWithBuffering(
 
 /** The track/show title and artist text beneath the artwork. */
 @Composable
-internal fun MetadataDisplay(
-    uiState: RadioUiState,
-    onRetry: () -> Unit
-) {
+internal fun MetadataDisplay(uiState: RadioUiState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        when (val loadingState = uiState.loadingState) {
-            is LoadingState.Error -> {
-                ErrorStateDisplay(
-                    message = loadingState.message,
-                    canRetry = loadingState.canRetry,
-                    onRetry = onRetry
-                )
+        AnimatedContent(
+            targetState = uiState.songTitle,
+            label = "title",
+            transitionSpec = {
+                slideInVertically { it / 2 } + fadeIn() togetherWith
+                        slideOutVertically { -it / 2 } + fadeOut()
             }
-            else -> {
-                AnimatedContent(
-                    targetState = uiState.songTitle,
-                    label = "title",
-                    transitionSpec = {
-                        slideInVertically { it / 2 } + fadeIn() togetherWith
-                                slideOutVertically { -it / 2 } + fadeOut()
-                    }
-                ) { title ->
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.basicMarquee()
-                    )
-                }
-                // hidden entirely while a show is on air, matching iOS's displayArtist
-                val artistName = uiState.artistName
-                if (artistName != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    AnimatedContent(
-                        targetState = artistName,
-                        label = "artist",
-                        transitionSpec = {
-                            slideInVertically { it / 2 } + fadeIn() togetherWith
-                                    slideOutVertically { -it / 2 } + fadeOut()
-                        }
-                    ) { artist ->
-                        Text(
-                            text = artist,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.basicMarquee()
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Warning icon, message, and optional retry button shown in place of the title/artist. */
-@Composable
-private fun ErrorStateDisplay(
-    message: String,
-    canRetry: Boolean,
-    onRetry: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Default.Warning,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(48.dp)
-        )
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
-            textAlign = TextAlign.Center
-        )
-        if (canRetry) {
-            Button(
-                onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.15f),
-                    contentColor = MaterialTheme.colorScheme.onBackground
+        ) { title ->
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold
                 ),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.height(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.basicMarquee()
+            )
+        }
+        // hidden entirely while a show is on air
+        val artistName = uiState.artistName
+        if (artistName != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            AnimatedContent(
+                targetState = artistName,
+                label = "artist",
+                transitionSpec = {
+                    slideInVertically { it / 2 } + fadeIn() togetherWith
+                            slideOutVertically { -it / 2 } + fadeOut()
+                }
+            ) { artist ->
+                Text(
+                    text = artist,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee()
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Retry", fontWeight = FontWeight.SemiBold)
             }
         }
     }

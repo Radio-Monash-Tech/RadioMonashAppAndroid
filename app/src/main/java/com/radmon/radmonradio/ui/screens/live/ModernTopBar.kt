@@ -78,19 +78,18 @@ internal fun ModernTopBar(connectivity: Connectivity) {
 private fun ConnectionQualityBadge(quality: Connectivity) {
     val isLive = quality == Connectivity.GOOD
     val infiniteTransition = rememberInfiniteTransition(label = "livePulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = if (isLive) 0.5f else 1f,
-        targetValue = if (isLive) 1f else 1f,
-        animationSpec = if (isLive) {
-            infiniteRepeatable(
-                animation = tween(1500, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            )
-        } else {
-            infiniteRepeatable(animation = tween(0), repeatMode = RepeatMode.Restart)
-        },
+    // always a real duration: an infinite animation of length 0 divides by zero and crashes,
+    // which happened as soon as the badge left LIVE (e.g. offline). Only the live dot uses the pulse.
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.5f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
         label = "pulseAlpha"
     )
+    val pulseAlpha = if (isLive) pulse else 1f
     AnimatedContent(
         targetState = quality,
         transitionSpec = {

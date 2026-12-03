@@ -1,5 +1,7 @@
 package com.radmon.radmonradio.ui.components
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.radmon.radmonradio.playback.StreamStatus
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -48,25 +50,23 @@ fun MiniPlayer(
     modifier: Modifier = Modifier
 ) {
     var isPlaying by remember { mutableStateOf(mediaController?.isPlaying == true) }
-    var isBuffering by remember {
-        mutableStateOf(mediaController?.playbackState == Player.STATE_BUFFERING)
-    }
+    var isBuffering by remember { mutableStateOf(false) }
     DisposableEffect(mediaController) {
         val controller = mediaController ?: return@DisposableEffect onDispose {}
+        // buffering only counts while trying to play; the stream also prepares while paused
+        fun sync() {
+            isPlaying = controller.isPlaying
+            isBuffering = controller.playWhenReady && controller.playbackState == Player.STATE_BUFFERING
+        }
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                isBuffering = playbackState == Player.STATE_BUFFERING
-            }
+            override fun onEvents(player: Player, events: Player.Events) = sync()
         }
         controller.addListener(listener)
-        isPlaying = controller.isPlaying
-        isBuffering = controller.playbackState == Player.STATE_BUFFERING
+        sync()
         onDispose { controller.removeListener(listener) }
     }
+    // waiting to reconnect after a drop looks the same as connecting, as on iOS
+    val isReconnecting by StreamStatus.isReconnecting.collectAsStateWithLifecycle()
 
     Surface(
         modifier = modifier
@@ -122,7 +122,7 @@ fun MiniPlayer(
                 onClick = { if (isPlaying) mediaController?.pause() else mediaController?.play() },
                 enabled = mediaController != null
             ) {
-                if (isBuffering) {
+                if (isBuffering || isReconnecting) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 } else {
                     Icon(

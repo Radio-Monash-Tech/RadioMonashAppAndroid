@@ -27,7 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import com.radmon.radmonradio.HistoryState
-import com.radmon.radmonradio.LoadingState
+import com.radmon.radmonradio.Connectivity
+import com.radmon.radmonradio.playback.StreamStatus
 import com.radmon.radmonradio.RadioUiState
 import com.radmon.radmonradio.RadioViewModel
 import com.radmon.radmonradio.SongFinderState
@@ -44,10 +45,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-/**
- * The Live tab: station artwork, title/artist, and playback controls.
- * The individual pieces live under ui/screens/live/ - this just lays them out.
- */
 @Composable
 fun ModernRadioScreen(
     uiState: RadioUiState,
@@ -60,15 +57,20 @@ fun ModernRadioScreen(
         if (controller == null) {
             onDispose { }
         } else {
+            // buffering only counts while trying to play; a paused stream preparing in the background isn't busy
+            fun sync() {
+                isBuffering = controller.playWhenReady && controller.playbackState == Player.STATE_BUFFERING
+            }
             val listener = object : Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    isBuffering = playbackState == Player.STATE_BUFFERING
-                }
+                override fun onEvents(player: Player, events: Player.Events) = sync()
             }
             controller.addListener(listener)
+            sync()
             onDispose { controller.removeListener(listener) }
         }
     }
+    val isReconnecting by StreamStatus.isReconnecting.collectAsStateWithLifecycle()
+    val hasFailed by StreamStatus.hasFailed.collectAsStateWithLifecycle()
     Box(modifier = Modifier.fillMaxSize()) {
         ArtworkBackgroundLayer(artworkUrl = uiState.artworkUrl)
         val density = LocalDensity.current
@@ -80,9 +82,9 @@ fun ModernRadioScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            ModernTopBar(connectivity = uiState.connectivity)
+            // offline when the stream failed, even if song info still loads (as on iOS)
+            ModernTopBar(connectivity = if (hasFailed) Connectivity.OFFLINE else uiState.connectivity)
             // Scrollable so nothing (artist name, controls) ever gets silently clipped
-            // behind a sibling when content is taller than the available screen space.
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -92,15 +94,11 @@ fun ModernRadioScreen(
             ) {
                 ArtworkDisplayWithBuffering(
                     artworkUrl = uiState.artworkUrl,
-                    isLoading = uiState.loadingState is LoadingState.Loading,
-                    isBuffering = isBuffering,
+                    isBusy = isBuffering || isReconnecting,
                     onDoubleTap = { viewModel.findCurrentSongPlatforms() }
                 )
                 Spacer(modifier = Modifier.height(32.dp))
-                MetadataDisplay(
-                    uiState = uiState,
-                    onRetry = { viewModel.retry() }
-                )
+                MetadataDisplay(uiState = uiState)
                 Spacer(modifier = Modifier.height(4.dp))
                 val triggerBurst = remember(widthPx, heightPx) {
                     {
