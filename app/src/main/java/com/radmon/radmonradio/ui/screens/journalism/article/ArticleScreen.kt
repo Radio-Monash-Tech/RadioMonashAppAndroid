@@ -21,6 +21,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +43,8 @@ fun ArticleScreen(
     val context = LocalContext.current
     val blocks = rememberArticleBlocks(article)
     val (textSize, setTextSize) = rememberReaderTextSize()
+    // the photo open full screen, if any
+    var viewerUrl by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -84,10 +89,14 @@ fun ArticleScreen(
                 }
             } else {
                 items(blocks) { block ->
-                    ArticleBlockView(block, textScale = textSize.scale)
+                    ArticleBlockView(block, textScale = textSize.scale, onImageTap = { viewerUrl = it })
                 }
             }
             item { Spacer(Modifier.height(32.dp)) }
+        }
+
+        viewerUrl?.let { url ->
+            ImageViewer(url = url, onDismiss = { viewerUrl = null })
         }
     }
 }

@@ -23,6 +23,7 @@ work = "2.10.0"
 
 # Other Libraries
 retrofit = "2.9.0"
+telephoto = "0.18.0"
 
 # Testing
 espressoCore = "3.7.0"
@@ -31,6 +32,8 @@ junitVersion = "1.3.0"
 
 
 [libraries]
+# pinch/double-tap zoom for images (Coil 2 integration)
+telephoto-zoomable-image-coil = { module = "me.saket.telephoto:zoomable-image-coil", version.ref = "telephoto" }
 # AndroidX Core & Lifecycle
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }

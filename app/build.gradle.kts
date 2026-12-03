@@ -68,6 +68,7 @@ dependencies {
     implementation(libs.squareup.retrofit)
     implementation(libs.squareup.converter.gson)
     implementation(libs.coil.compose)
+    implementation(libs.telephoto.zoomable.image.coil)
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.work.runtime.ktx)
     testImplementation(libs.junit)

@@ -2,6 +2,7 @@
 package com.radmon.radmonradio.ui.screens.journalism.article
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -31,7 +32,11 @@ import com.radmon.radmonradio.util.html.ArticleBlock
 import com.radmon.radmonradio.util.squarespaceSized
 
 @Composable
-fun ArticleBlockView(block: ArticleBlock, textScale: Float = 1f) {
+fun ArticleBlockView(
+    block: ArticleBlock,
+    textScale: Float = 1f,
+    onImageTap: (String) -> Unit = {}
+) {
     val cs = MaterialTheme.colorScheme
     // the reader's chosen text size, applied to every size in the body
     val s = { size: TextUnit -> size * textScale }
@@ -104,6 +109,8 @@ fun ArticleBlockView(block: ArticleBlock, textScale: Float = 1f) {
                         .aspectRatio(16f / 9f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(cs.surfaceContainerHigh)
+                        // opens the photo full screen
+                        .clickable(onClickLabel = "Open the image full screen") { onImageTap(block.url) }
                 )
                 block.caption?.let { caption ->
                     Text(
