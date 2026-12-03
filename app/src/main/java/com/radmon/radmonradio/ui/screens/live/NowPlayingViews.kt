@@ -91,7 +91,7 @@ internal fun ArtworkDisplayWithBuffering(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = glowAlpha * 0.15f),
+                            MaterialTheme.colorScheme.onBackground.copy(alpha = glowAlpha * 0.15f),
                             Color.Transparent
                         )
                     )
@@ -122,7 +122,7 @@ internal fun ArtworkDisplayWithBuffering(
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(56.dp),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onBackground,
                 strokeWidth = 4.dp
             )
         }
@@ -192,7 +192,7 @@ internal fun MetadataDisplay(
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.Bold
                         ),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -214,7 +214,7 @@ internal fun MetadataDisplay(
                         Text(
                             text = artist,
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color.White.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -241,21 +241,21 @@ private fun ErrorStateDisplay(
         Icon(
             imageVector = Icons.Default.Warning,
             contentDescription = null,
-            tint = Color(0xFFEF5350),
+            tint = PlayerPalette.error,
             modifier = Modifier.size(48.dp)
         )
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White.copy(alpha = 0.9f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f),
             textAlign = TextAlign.Center
         )
         if (canRetry) {
             Button(
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White.copy(alpha = 0.15f),
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.15f),
+                    contentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.height(48.dp)

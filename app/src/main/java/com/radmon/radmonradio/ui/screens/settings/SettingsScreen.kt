@@ -257,8 +257,6 @@ fun SettingsScreen(
     }
 }
 
-// MARK: - Accent menu
-
 @Composable
 private fun AccentMenu(accent: AccentChoice) {
     val dark = isSystemInDarkThemeForApp()
@@ -284,8 +282,6 @@ private fun AccentMenu(accent: AccentChoice) {
         }
     }
 }
-
-// MARK: - Colour vision menu
 
 @Composable
 private fun ColourVisionMenu(vision: ColourVision) {
@@ -326,8 +322,6 @@ private fun ColourVisionMenu(vision: ColourVision) {
         }
     }
 }
-
-// MARK: - Rows
 
 /** A title, subtitle and dropdown, laid out like the toggle rows. */
 @Composable
@@ -444,8 +438,6 @@ private fun Swatch(color: Color) {
     )
 }
 
-// MARK: - Section
-
 /** An inset, rounded group of rows with an optional header and footer, like an iOS Form section. */
 @Composable
 private fun Section(
@@ -510,8 +502,6 @@ private fun VersionFooter(context: Context) {
         )
     }
 }
-
-// MARK: - Helpers
 
 /** The page background behind the grouped sections. */
 @Composable

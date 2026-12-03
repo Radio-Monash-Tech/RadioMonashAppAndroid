@@ -50,7 +50,7 @@ internal fun ModernTopBar(connectivity: Connectivity) {
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color.Black.copy(alpha = 0.4f),
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.4f),
                         Color.Transparent
                     )
                 )
@@ -67,7 +67,7 @@ internal fun ModernTopBar(connectivity: Connectivity) {
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold
             ),
-            color = Color.White
+            color = MaterialTheme.colorScheme.onBackground
         )
     }
 }
@@ -99,9 +99,10 @@ private fun ConnectionQualityBadge(quality: Connectivity) {
         label = "badgeContent"
     ) { currentQuality ->
         val (animatedColor, animatedText) = when (currentQuality) {
-            Connectivity.GOOD -> Color(0xFF1DB954) to stringResource(id = R.string.status_live)
-            Connectivity.WEAK -> Color(0xFFFFA726) to stringResource(id = R.string.status_buffering)
-            Connectivity.OFFLINE -> Color(0xFFEF5350) to stringResource(id = R.string.status_offline)
+            // the accent while live, like iOS
+            Connectivity.GOOD -> MaterialTheme.colorScheme.primary to stringResource(id = R.string.status_live)
+            Connectivity.WEAK -> PlayerPalette.warn to stringResource(id = R.string.status_buffering)
+            Connectivity.OFFLINE -> PlayerPalette.error to stringResource(id = R.string.status_offline)
         }
         val badgeColor by animateColorAsState(
             targetValue = animatedColor,

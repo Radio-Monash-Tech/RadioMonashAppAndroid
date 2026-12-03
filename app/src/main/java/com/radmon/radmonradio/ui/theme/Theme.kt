@@ -44,12 +44,14 @@ import kotlin.math.sin
 /** The accent colour picked in settings, for screens that need the choice itself (e.g. its on-colour). */
 val LocalAccentChoice = staticCompositionLocalOf { AccentChoice.BLUE }
 
+/** True when the app is drawing dark, from the Appearance setting or the phone. */
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
+/** True when Increase Contrast is on, in the app or in the phone's settings. */
+val LocalHighContrast = staticCompositionLocalOf { false }
+
 @Composable
-fun RadmonradioTheme(
-    // the Live page is always drawn dark, so it wants light status bar icons in either mode
-    forceLightStatusBarIcons: Boolean = false,
-    content: @Composable () -> Unit
-) {
+fun RadmonradioTheme(content: @Composable () -> Unit) {
     val appearance by AppSettings.appearance.collectAsStateWithLifecycle()
     val accent by AppSettings.accent.collectAsStateWithLifecycle()
     val increaseContrast by AppSettings.increaseContrast.collectAsStateWithLifecycle()
@@ -73,8 +75,7 @@ fun RadmonradioTheme(
             window.statusBarColor = android.graphics.Color.TRANSPARENT
             window.navigationBarColor = android.graphics.Color.TRANSPARENT
             val controller = WindowCompat.getInsetsController(window, view)
-            val lightBackground = !darkTheme && !forceLightStatusBarIcons
-            controller.isAppearanceLightStatusBars = lightBackground
+            controller.isAppearanceLightStatusBars = !darkTheme
             controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
@@ -88,7 +89,9 @@ fun RadmonradioTheme(
 
     CompositionLocalProvider(
         LocalDensity provides scaledDensity,
-        LocalAccentChoice provides accent
+        LocalAccentChoice provides accent,
+        LocalIsDarkTheme provides darkTheme,
+        LocalHighContrast provides highContrast
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

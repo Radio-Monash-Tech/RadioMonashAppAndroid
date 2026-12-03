@@ -1,5 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.radmon.radmonradio.R
@@ -29,7 +29,7 @@ internal fun UtilityRow(onRecentlyPlayedClick: () -> Unit) {
             Icon(
                 imageVector = Icons.Default.Cast,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -37,7 +37,7 @@ internal fun UtilityRow(onRecentlyPlayedClick: () -> Unit) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
                 contentDescription = stringResource(id = R.string.cd_recently_played),
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp)
             )
         }

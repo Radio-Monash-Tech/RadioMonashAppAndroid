@@ -113,8 +113,6 @@ fun AboutScreen(onNavigateBack: () -> Unit) {
     }
 }
 
-// MARK: - Sections
-
 /** The station logo fading into the background. */
 @Composable
 private fun Hero(background: Color) {
@@ -309,8 +307,6 @@ private fun Footer() {
             .padding(top = 22.dp)
     )
 }
-
-// MARK: - Helpers
 
 /** Draws this view some distance higher and gives that space back, so what follows moves up too. */
 private fun Modifier.pullUp(distance: Dp): Modifier = layout { measurable, constraints ->

@@ -1,5 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +35,7 @@ internal fun PlayerControlsSection(
                 Brush.verticalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color.Black.copy(alpha = 0.3f)
+                        MaterialTheme.colorScheme.background.copy(alpha = 0.3f)
                     )
                 )
             )

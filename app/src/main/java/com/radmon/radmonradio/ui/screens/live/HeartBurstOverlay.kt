@@ -61,7 +61,7 @@ internal fun HeartBurstOverlay(
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = null,
-                    tint = Color(0xFFEF5350),
+                    tint = PlayerPalette.error,
                     modifier = Modifier.size(with(density) { h.sizeDp.dp })
                 )
             }

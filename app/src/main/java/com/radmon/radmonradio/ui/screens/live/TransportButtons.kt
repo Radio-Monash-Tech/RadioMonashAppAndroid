@@ -1,5 +1,6 @@
 package com.radmon.radmonradio.ui.screens.live
 
+import com.radmon.radmonradio.ui.theme.LocalIsDarkTheme
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -100,8 +101,8 @@ internal fun PlaybackControl(mediaController: MediaController?) {
                 scaleY = scale
             },
         shape = CircleShape,
-        containerColor = Color.White,
-        contentColor = Color.Black,
+        containerColor = MaterialTheme.colorScheme.onBackground,
+        contentColor = MaterialTheme.colorScheme.background,
         elevation = FloatingActionButtonDefaults.elevation(
             defaultElevation = 8.dp,
             pressedElevation = 12.dp
@@ -130,7 +131,9 @@ internal fun FavoriteToggle(viewModel: RadioViewModel, onLiked: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val isFav by viewModel.isCurrentFavoriteFlow().collectAsStateWithLifecycle(initialValue = false)
     val icon = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder
-    val tint = if (isFav) Color(0xFF8B0000) else Color.Black
+    // the heart's filled colour, as on iOS: dark red on dark mode's white button, red on light mode's black one
+    val filledColor = if (LocalIsDarkTheme.current) PlayerPalette.favoriteFilled else PlayerPalette.error
+    val tint = if (isFav) filledColor else MaterialTheme.colorScheme.background
     var lastClickTs by remember { mutableStateOf(0L) }
     var isPressed by remember { mutableStateOf(false) }
     val pressScale by animateFloatAsState(
@@ -140,8 +143,7 @@ internal fun FavoriteToggle(viewModel: RadioViewModel, onLiked: () -> Unit) {
     )
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        tonalElevation = 2.dp,
+        color = MaterialTheme.colorScheme.onBackground,
         shadowElevation = 8.dp,
         modifier = Modifier.graphicsLayer {
             scaleX = pressScale
@@ -194,13 +196,12 @@ internal fun SleepTimerButton(mediaController: MediaController?) {
 
     val remainingMs = endsAtMillis?.minus(nowMillis)
     val isActive = remainingMs != null && remainingMs > 0
-    val tint = Color.Black
+    val tint = MaterialTheme.colorScheme.background
 
     Box {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color.White,
-            tonalElevation = 2.dp,
+            color = MaterialTheme.colorScheme.onBackground,
             shadowElevation = 8.dp
         ) {
             IconButton(

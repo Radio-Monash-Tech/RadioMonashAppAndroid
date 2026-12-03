@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.radmon.radmonradio.ui.screens.live
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.DeviceInfo
@@ -64,6 +64,7 @@ internal fun VolumeControl(mediaController: MediaController?) {
             mediaController.removeListener(listener)
         }
     }
+    val primary = MaterialTheme.colorScheme.onBackground
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -74,7 +75,7 @@ internal fun VolumeControl(mediaController: MediaController?) {
             modifier = Modifier
                 .size(48.dp)
                 .background(
-                    color = Color.White.copy(alpha = 0.1f),
+                    color = primary.copy(alpha = 0.1f),
                     shape = CircleShape
                 )
         ) {
@@ -85,7 +86,7 @@ internal fun VolumeControl(mediaController: MediaController?) {
                     Icons.AutoMirrored.Filled.VolumeUp
                 },
                 contentDescription = if (isMuted) stringResource(id = R.string.cd_unmute) else stringResource(id = R.string.cd_mute),
-                tint = Color.White
+                tint = primary
             )
         }
         Slider(
@@ -106,15 +107,15 @@ internal fun VolumeControl(mediaController: MediaController?) {
             valueRange = 0f..1f,
             modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+                thumbColor = primary,
+                activeTrackColor = primary,
+                inactiveTrackColor = primary.copy(alpha = 0.3f)
             ),
             thumb = {
                 Box(
                     modifier = Modifier
                         .size(20.dp)
-                        .background(Color.White, CircleShape)
+                        .background(primary, CircleShape)
                 )
             },
             track = { sliderState ->
@@ -123,8 +124,8 @@ internal fun VolumeControl(mediaController: MediaController?) {
                     modifier = Modifier.height(4.dp),
                     thumbTrackGapSize = 0.dp,
                     colors = SliderDefaults.colors(
-                        activeTrackColor = Color.White,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+                        activeTrackColor = primary,
+                        inactiveTrackColor = primary.copy(alpha = 0.3f)
                     )
                 )
             }

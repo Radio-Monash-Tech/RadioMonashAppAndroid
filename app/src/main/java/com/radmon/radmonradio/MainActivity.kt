@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
             val backStackEntry by navController.currentBackStackEntryAsState()
             val currentScreen = backStackEntry?.destination?.route
             val colourVision by AppSettings.colourVision.collectAsStateWithLifecycle()
-            RadmonradioTheme(forceLightStatusBarIcons = currentScreen == "radio") {
+            RadmonradioTheme {
                 val context = LocalContext.current
                 var askedNotificationPermission by remember { mutableStateOf(false) }
                 val prefs by remember {
