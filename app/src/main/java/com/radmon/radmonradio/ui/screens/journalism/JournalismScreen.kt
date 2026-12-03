@@ -270,7 +270,7 @@ private fun LeadCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Latest: ${article.title}, by ${article.author}" },
+            .semantics { contentDescription = "Latest, ${sourceLabel(article)}: ${article.title}, by ${article.author}" },
         shape = RoundedCornerShape(24.dp),
         color = cs.surfaceContainer
     ) {
@@ -289,33 +289,9 @@ private fun LeadCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-                Text(
-                    "LATEST",
-                    color = cs.onPrimary,
-                    fontSize = 11.sp,
-                    lineHeight = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.9.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp)
-                        .height(24.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(cs.primary)
-                        .padding(horizontal = 10.dp)
-                )
             }
             Column(Modifier.padding(16.dp)) {
-                article.topic?.let {
-                    Text(
-                        it.label.uppercase(),
-                        color = cs.primary,
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.9.sp
-                    )
-                }
+                ArticleSource(article, isLatest = true)
                 Text(
                     article.title,
                     color = cs.onSurface,
@@ -362,7 +338,7 @@ private fun ArticleRow(
         color = cs.background,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "${article.topic?.label.orEmpty()}: ${article.title}, by ${article.author}" }
+            .semantics { contentDescription = "${sourceLabel(article)}: ${article.title}, by ${article.author}" }
     ) {
         Row(
             Modifier
@@ -372,16 +348,7 @@ private fun ArticleRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(Modifier.weight(1f)) {
-                article.topic?.let {
-                    Text(
-                        it.label.uppercase(),
-                        color = cs.primary,
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.9.sp
-                    )
-                }
+                ArticleSource(article)
                 Text(
                     article.title,
                     color = cs.onSurface,
@@ -414,6 +381,27 @@ private fun ArticleRow(
             }
         }
     }
+}
+
+// Topic label above a title
+
+// the article's topic, or "Radio Monash" when it has none (like iOS)
+private fun sourceLabel(article: Article): String = article.topic?.label ?: "Radio Monash"
+
+/** The coloured topic label above a title; the lead story gets "Latest · " in front. */
+@Composable
+private fun ArticleSource(article: Article, isLatest: Boolean = false) {
+    val topic = sourceLabel(article)
+    Text(
+        (if (isLatest) "Latest · $topic" else topic).uppercase(),
+        color = MaterialTheme.colorScheme.primary,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.9.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 // Loading, empty and offline states
