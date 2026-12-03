@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
@@ -56,6 +57,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.google.common.util.concurrent.ListenableFuture
 import com.radmon.radmonradio.playback.PlaybackService
+import com.radmon.radmonradio.ui.components.MiniPlayer
 import com.radmon.radmonradio.ui.theme.RadmonradioTheme
 import com.radmon.radmonradio.util.Perf
 import kotlinx.coroutines.Dispatchers
@@ -150,7 +152,17 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 Scaffold(
                     bottomBar = {
                         if (currentScreen in TOP_LEVEL_ROUTES) {
-                            MyBottomAppBar(navController, currentScreen)
+                            Column {
+                                // mini player above the tab bar, only on Schedule, Journalism and Library
+                                if (currentScreen in MINI_PLAYER_ROUTES) {
+                                    MiniPlayer(
+                                        uiState = uiState,
+                                        mediaController = mediaController,
+                                        onOpen = { navController.navigateToTab("radio") }
+                                    )
+                                }
+                                MyBottomAppBar(navController, currentScreen)
+                            }
                         }
                     }
                 ) { innerPadding ->
@@ -187,6 +199,20 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
 // Live, Schedule, Journalism, Library, Search
 val TOP_LEVEL_ROUTES = listOf("radio", "schedule", "articles", "library", "search")
 
+// tabs that show the mini player; not Live (it is the player) or Search
+private val MINI_PLAYER_ROUTES = setOf("schedule", "articles", "library")
+
+// switch tabs, keeping each tab's back stack
+private fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
 private data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
 private val BOTTOM_TABS = listOf(
@@ -207,15 +233,7 @@ fun MyBottomAppBar(navController: NavHostController, currentRoute: String?) {
                 label = { Text(tab.label) },
                 selected = currentRoute == tab.route,
                 onClick = {
-                    if (currentRoute != tab.route) {
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    if (currentRoute != tab.route) navController.navigateToTab(tab.route)
                 }
             )
         }
