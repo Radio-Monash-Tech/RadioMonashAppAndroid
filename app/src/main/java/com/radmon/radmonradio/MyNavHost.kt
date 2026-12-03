@@ -27,7 +27,8 @@ import com.radmon.radmonradio.ui.screens.ModernRadioScreen
 import com.radmon.radmonradio.ui.screens.PlaceholderScreen
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
+import com.radmon.radmonradio.ui.screens.settings.AboutScreen
+import com.radmon.radmonradio.ui.screens.settings.SettingsScreen
 
 @Composable
 //creating navhost
@@ -116,7 +117,13 @@ fun MyNavHost(
             PlaceholderScreen(title = "Followed Shows", subtitle = "Coming soon.", icon = Icons.Filled.Notifications)
         }
         composable("settings") {
-            PlaceholderScreen(title = "Settings", subtitle = "Coming soon.", icon = Icons.Filled.Settings)
+            SettingsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenAbout = { navController.navigate("about") }
+            )
+        }
+        composable("about") {
+            AboutScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable("search") {
             SearchScreen()

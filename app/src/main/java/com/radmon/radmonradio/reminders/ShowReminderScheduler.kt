@@ -8,6 +8,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.radmon.radmonradio.data.model.ScheduledShow
+import com.radmon.radmonradio.settings.AppSettings
 import java.time.Duration
 import java.time.Instant
 
@@ -32,6 +33,8 @@ object ShowReminderScheduler {
         val workManager = WorkManager.getInstance(context)
         // remove every old reminder first, then re-add what's still due
         workManager.cancelAllWorkByTag(WORK_TAG)
+        // "Show Reminders" switched off in settings
+        if (!AppSettings.showReminders.value) return
 
         val now = Instant.now()
         val upcoming = shows.filter { show ->

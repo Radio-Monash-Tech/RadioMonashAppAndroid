@@ -9,6 +9,7 @@ import com.radmon.radmonradio.data.model.ScheduledShow
 import com.radmon.radmonradio.data.repository.RadioRepository
 import com.radmon.radmonradio.data.repository.ScheduleRepository
 import com.radmon.radmonradio.reminders.ShowReminderScheduler
+import com.radmon.radmonradio.settings.AppSettings
 import com.radmon.radmonradio.util.MelbourneTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +73,11 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
                 _uiState.update { it.copy(followedIds = ids) }
                 syncReminders()
             }
+        }
+
+        // turning "Show Reminders" on or off in settings adds or removes them
+        viewModelScope.launch {
+            AppSettings.showReminders.collect { syncReminders() }
         }
 
         viewModelScope.launch {

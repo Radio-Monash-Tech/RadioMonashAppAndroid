@@ -43,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -61,7 +60,10 @@ import androidx.navigation.compose.rememberNavController
 import com.google.common.util.concurrent.ListenableFuture
 import com.radmon.radmonradio.playback.PlaybackService
 import com.radmon.radmonradio.ui.components.MiniPlayer
+import com.radmon.radmonradio.settings.AppSettings
 import com.radmon.radmonradio.ui.theme.RadmonradioTheme
+import com.radmon.radmonradio.ui.theme.colourVisionFilter
+import androidx.compose.ui.Modifier
 import com.radmon.radmonradio.util.Perf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,7 +75,7 @@ class MainActivity : ComponentActivity() {
     private val scheduleViewModel: ScheduleViewModel by viewModels()
     private val journalismViewModel: JournalismViewModel by viewModels()
 
-    // True while the LIVE page is on screen: hardware volume keys then adjust the media volume
+    // hardware volume keys then adjust the media volume
     // silently, since the page's own volume slider already shows the level.
     private var suppressSystemVolumePanel = false
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,7 +106,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val navController = rememberNavController()
             val uiState by radioViewModel.uiState.collectAsStateWithLifecycle()
-            RadmonradioTheme(userSelectedColor = Color(0xFF1DB954)) {
+            val backStackEntry by navController.currentBackStackEntryAsState()
+            val currentScreen = backStackEntry?.destination?.route
+            val colourVision by AppSettings.colourVision.collectAsStateWithLifecycle()
+            RadmonradioTheme(forceLightStatusBarIcons = currentScreen == "radio") {
                 val context = LocalContext.current
                 var askedNotificationPermission by remember { mutableStateOf(false) }
                 val prefs by remember {
@@ -142,6 +147,10 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     controllerFuture?.addListener(
                         {
                             mediaController = controllerFuture?.get()
+                            // "Resume on Launch": start the stream when the app opens
+                            if (savedInstanceState == null && AppSettings.resumeOnLaunch.value) {
+                                mediaController?.play()
+                            }
                             ContextCompat.startForegroundService(
                                 this@MainActivity,
                                 android.content.Intent(this@MainActivity, PlaybackService::class.java)
@@ -153,11 +162,11 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         controllerFuture?.let { MediaController.releaseFuture(it) }
                     }
                 }
-                val backStackEntry by navController.currentBackStackEntryAsState()
-                val currentScreen = backStackEntry?.destination?.route
                 SideEffect { suppressSystemVolumePanel = currentScreen == "radio" }
 
                 Scaffold(
+                    // applies the colour vision filter to the whole app
+                    modifier = Modifier.colourVisionFilter(colourVision),
                     bottomBar = {
                         if (currentScreen in TOP_LEVEL_ROUTES) {
                             Column {
