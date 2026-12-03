@@ -58,7 +58,7 @@ fun SwipeToSave(
         enableDismissFromStartToEnd = false,
         onDismiss = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
-                if (!currentIsSaved) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (!currentIsSaved) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 currentOnToggle()
             }
             // never stay dismissed: the row springs back after saving

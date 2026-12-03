@@ -24,7 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +42,8 @@ import com.radmon.radmonradio.util.squarespaceSized
 fun ArticleBlockView(
     block: ArticleBlock,
     textScale: Float = 1f,
-    onImageTap: (String) -> Unit = {}
+    // the photo's url and where it is on screen, for the zoom animation
+    onImageTap: (String, Rect?) -> Unit = { _, _ -> }
 ) {
     val cs = MaterialTheme.colorScheme
     // the reader's chosen text size, applied to every size in the body
@@ -134,9 +138,11 @@ fun ArticleBlockView(
 private const val LONG_CAPTION_LENGTH = 140
 
 // a body photo at its real shape, nothing cropped (like iOS's scaledToFit).
-// until it loads, a grey 16:9 placeholder holds its place
 @Composable
-private fun ArticleImage(url: String, onImageTap: (String) -> Unit) {
+private fun ArticleImage(url: String, onImageTap: (String, Rect?) -> Unit) {
+    val view = LocalView.current
+    // where the photo is on screen; only read when tapped, so updating it doesn't redraw anything
+    var screenBounds by remember { mutableStateOf<Rect?>(null) }
     // the photo's width / height, known once it has loaded
     var aspectRatio by remember(url) { mutableStateOf<Float?>(null) }
     AsyncImage(
@@ -154,7 +160,8 @@ private fun ArticleImage(url: String, onImageTap: (String) -> Unit) {
             .clip(RoundedCornerShape(8.dp))
             .then(if (aspectRatio == null) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier)
             // opens the photo full screen
-            .clickable(onClickLabel = "Open the image full screen") { onImageTap(url) }
+            .onGloballyPositioned { screenBounds = it.boundsOnScreen(view) }
+            .clickable(onClickLabel = "Open the image full screen") { onImageTap(url, screenBounds) }
     )
 }
 

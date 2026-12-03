@@ -1,7 +1,6 @@
 /** Byline on the left, a "more" menu with Save and Share on the right (mirrors iOS's ArticleFooter). */
 package com.radmon.radmonradio.ui.screens.journalism
 
-import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -26,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.radmon.radmonradio.data.model.Article
-
-private const val SITE_URL = "https://www.radiomonash.online"
 
 @Composable
 fun ArticleFooter(
@@ -67,11 +64,7 @@ fun ArticleFooter(
                     leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
                     onClick = {
                         expanded = false
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, article.webUrl ?: SITE_URL)
-                        }
-                        context.startActivity(Intent.createChooser(intent, null))
+                        shareArticle(context, article)
                     }
                 )
             }

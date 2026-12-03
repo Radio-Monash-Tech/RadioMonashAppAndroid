@@ -72,6 +72,34 @@ class JournalismViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch { savedRepository.unsave(articleId) }
     }
 
+    private val _downloadingIds = MutableStateFlow<Set<String>>(emptySet())
+    /** Articles whose photos are downloading right now. */
+    val downloadingIds: StateFlow<Set<String>> = _downloadingIds.asStateFlow()
+
+    private val _downloadFailed = MutableStateFlow(false)
+    /** True after a download failed, until the alert is dismissed. */
+    val downloadFailed: StateFlow<Boolean> = _downloadFailed.asStateFlow()
+
+    /** Saves the article's photos for offline reading, bookmarking it first if needed. */
+    fun download(article: Article) {
+        if (article.id in _downloadingIds.value) return
+        _downloadingIds.update { it + article.id }
+        viewModelScope.launch {
+            val succeeded = savedRepository.download(article)
+            _downloadingIds.update { it - article.id }
+            if (!succeeded) _downloadFailed.value = true
+        }
+    }
+
+    /** Deletes the photos but keeps the bookmark. */
+    fun removeDownload(articleId: String) {
+        viewModelScope.launch { savedRepository.removeDownload(articleId) }
+    }
+
+    fun dismissDownloadError() {
+        _downloadFailed.value = false
+    }
+
     init {
         // show the saved copy straight away; the first load replaces it
         viewModelScope.launch {

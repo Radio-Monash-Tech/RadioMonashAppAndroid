@@ -20,7 +20,9 @@ import com.google.gson.reflect.TypeToken
 import com.radmon.radmonradio.data.model.Article
 import com.radmon.radmonradio.data.model.SavedArticle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.lang.reflect.Type
 import java.time.Instant
 
@@ -43,16 +45,61 @@ class SavedArticlesRepository private constructor(private val context: Context) 
     val savedArticles: Flow<List<SavedArticle>> = context.savedArticlesDataStore.data
         .map { prefs -> decode(prefs[KEY_SAVED_JSON]).sortedByDescending { it.savedAt } }
 
-    /** Saves [article], or removes it if it's already saved. */
+    /** Saves [article], or removes it (and any downloaded photos) if it's already saved. */
     suspend fun toggleSaved(article: Article) {
         edit { list ->
             val index = list.indexOfFirst { it.article.id == article.id }
-            if (index >= 0) list.removeAt(index) else list.add(SavedArticle(article))
+            if (index >= 0) {
+                removeDownloadedPhotos(list[index])
+                list.removeAt(index)
+            } else {
+                list.add(SavedArticle(article))
+            }
         }
     }
 
+    /** Removes the bookmark and any downloaded photos. */
     suspend fun unsave(articleId: String) {
-        edit { list -> list.removeAll { it.article.id == articleId } }
+        edit { list ->
+            list.filter { it.article.id == articleId }.forEach(::removeDownloadedPhotos)
+            list.removeAll { it.article.id == articleId }
+        }
+    }
+
+    /** Saves the photos, bookmarking first if needed; false if it failed. */
+    suspend fun download(article: Article): Boolean {
+        // bookmark first, so the text is kept even if the photos fail
+        edit { list ->
+            if (list.none { it.article.id == article.id }) list.add(SavedArticle(article))
+        }
+        // parsing the body for its photos is real work, so keep it off the main thread
+        val urls = withContext(Dispatchers.Default) { ArticleDownloads.imageUrls(article) }
+        val succeeded = ArticleDownloads.download(context, urls)
+        if (succeeded) {
+            setDownloaded(article.id, true)
+        } else {
+            // don't keep half a download
+            ArticleDownloads.remove(context, urls)
+        }
+        return succeeded
+    }
+
+    /** Deletes the photos but keeps the bookmark. */
+    suspend fun removeDownload(articleId: String) {
+        edit { list ->
+            list.filter { it.article.id == articleId }.forEach(::removeDownloadedPhotos)
+        }
+        setDownloaded(articleId, false)
+    }
+
+    private suspend fun setDownloaded(articleId: String, downloaded: Boolean) {
+        edit { list ->
+            list.replaceAll { if (it.article.id == articleId) it.copy(isDownloaded = downloaded) else it }
+        }
+    }
+
+    private fun removeDownloadedPhotos(saved: SavedArticle) {
+        if (saved.isDownloaded) ArticleDownloads.remove(context, ArticleDownloads.imageUrls(saved.article))
     }
 
     private suspend fun edit(change: (MutableList<SavedArticle>) -> Unit) {

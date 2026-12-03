@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -114,6 +115,22 @@ private fun SavedRow(saved: SavedArticle, onClick: () -> Unit, onDelete: () -> U
                     fontWeight = FontWeight.SemiBold
                 )
                 ArticleByline(saved.article, modifier = Modifier.padding(top = 4.dp))
+                if (saved.isDownloaded) {
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.DownloadDone,
+                            contentDescription = null,
+                            tint = cs.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            "Downloaded",
+                            color = cs.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -128,7 +145,7 @@ private fun EmptySaved(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(12.dp))
             Text("No Saved Articles", color = cs.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             Text(
-                "Tap the bookmark in any article to keep it here.",
+                "Tap the bookmark in any article to keep its text here. Tap download to keep its photos too.",
                 color = cs.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
