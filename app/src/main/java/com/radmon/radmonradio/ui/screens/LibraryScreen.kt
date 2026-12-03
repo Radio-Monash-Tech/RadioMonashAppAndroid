@@ -15,19 +15,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(navController: NavController, savedArticleCount: Int = 0) {
-    Scaffold(
-        topBar = {
-            TopAppBar(title = {Text("Library")})
-        }
-    ) {innerPadding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         LazyColumn(contentPadding = innerPadding) {
+            item { LibraryTopBar() }
             item {
                 ListItem(
                     headlineContent = { Text("Liked Songs") },
@@ -72,5 +75,22 @@ fun LibraryScreen(navController: NavController, savedArticleCount: Int = 0) {
                 )
             }
         }
+    }
+}
+
+/** Large title, matching the Schedule and Journalism headers. */
+@Composable
+private fun LibraryTopBar() {
+    Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Library",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 28.sp,
+            lineHeight = 36.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        Spacer(Modifier.height(12.dp))
     }
 }
