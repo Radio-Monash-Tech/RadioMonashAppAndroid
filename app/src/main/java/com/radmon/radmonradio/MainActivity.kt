@@ -11,7 +11,9 @@ import android.content.ComponentName
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
+import android.media.AudioManager
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -35,6 +37,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +72,10 @@ class MainActivity : ComponentActivity() {
     private val radioViewModel: RadioViewModel by viewModels()
     private val scheduleViewModel: ScheduleViewModel by viewModels()
     private val journalismViewModel: JournalismViewModel by viewModels()
+
+    // True while the LIVE page is on screen: hardware volume keys then adjust the media volume
+    // silently, since the page's own volume slider already shows the level.
+    private var suppressSystemVolumePanel = false
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -148,6 +155,7 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 }
                 val backStackEntry by navController.currentBackStackEntryAsState()
                 val currentScreen = backStackEntry?.destination?.route
+                SideEffect { suppressSystemVolumePanel = currentScreen == "radio" }
 
                 Scaffold(
                     bottomBar = {
@@ -179,6 +187,21 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val direction = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> AudioManager.ADJUST_RAISE
+            KeyEvent.KEYCODE_VOLUME_DOWN -> AudioManager.ADJUST_LOWER
+            else -> return super.dispatchKeyEvent(event)
+        }
+        if (!suppressSystemVolumePanel) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            // No FLAG_SHOW_UI, so the system volume panel stays hidden.
+            getSystemService(AudioManager::class.java)
+                ?.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
+        }
+        return true
+    }
+
     override fun onDestroy() {
         controllerFuture?.let {
             try {
