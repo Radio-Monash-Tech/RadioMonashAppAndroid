@@ -15,45 +15,60 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(navController: NavController) {
-    LazyColumn {
-        item {
-            ListItem(
-                headlineContent = { Text("Liked Songs") },
-                leadingContent = { Icon(Icons.Filled.Favorite, contentDescription = null) },
-                modifier = Modifier.clickable { navController.navigate("favorites") }
-            )
+    Scaffold(
+        topBar = {
+            TopAppBar(title = {Text("Library")})
         }
-        item {
-            ListItem(
-                headlineContent = { Text("Listening Stats") },
-                leadingContent = { Icon(Icons.Filled.BarChart, contentDescription = null) },
-                modifier = Modifier.clickable { navController.navigate("statistics") }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text("Saved Articles") },
-                leadingContent = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
-                modifier = Modifier.clickable { navController.navigate("savedArticles") }
-            )
-        }
-        item {
-            ListItem(
-                headlineContent = { Text("Followed Shows") },
-                leadingContent = { Icon(Icons.Filled.Notifications, contentDescription = null) },
-                modifier = Modifier.clickable { navController.navigate("followedShows") }
-            )
-        }
-        item { HorizontalDivider() }
-        item {
-            ListItem(
-                headlineContent = { Text("Settings") },
-                leadingContent = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                modifier = Modifier.clickable { navController.navigate("settings") }
-            )
+    ) {innerPadding ->
+        LazyColumn(contentPadding = innerPadding) {
+            item {
+                ListItem(
+                    headlineContent = { Text("Liked Songs") },
+                    leadingContent = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                    modifier = Modifier.clickable { navController.navigate("favorites") }
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("Listening Stats") },
+                    leadingContent = { Icon(Icons.Filled.BarChart, contentDescription = null) },
+                    modifier = Modifier.clickable { navController.navigate("statistics") }
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("Saved Articles") },
+                    leadingContent = { Icon(Icons.Filled.Bookmark, contentDescription = null) },
+                    modifier = Modifier.clickable { navController.navigate("savedArticles") }
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("Followed Shows") },
+                    leadingContent = {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = null
+                        )
+                    },
+                    modifier = Modifier.clickable { navController.navigate("followedShows") }
+                )
+            }
+            item { HorizontalDivider() }
+            item {
+                ListItem(
+                    headlineContent = { Text("Settings") },
+                    leadingContent = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    modifier = Modifier.clickable { navController.navigate("settings") }
+                )
+            }
         }
     }
 }

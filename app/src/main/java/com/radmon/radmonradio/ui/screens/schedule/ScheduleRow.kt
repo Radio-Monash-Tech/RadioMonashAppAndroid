@@ -63,7 +63,7 @@ fun ScheduleRow(
                 SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
                 SwipeToDismissBoxValue.Settled -> Alignment.Center
             }
-            val tint = if (isFollowed) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
+            val tint = MaterialTheme.colorScheme.outline
             Box(
                 modifier = Modifier
                     .fillMaxSize()

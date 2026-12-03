@@ -69,6 +69,7 @@ fun ScheduleScreen(
     }
 
     Scaffold(
+        //gotta try commenting this to remove any bg color at all
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
