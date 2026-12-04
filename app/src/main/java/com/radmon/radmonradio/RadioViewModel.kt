@@ -239,10 +239,28 @@ nextPollDelay = calculateBackoffDelay()
             )
         }
     }
+    private val _recentTracks = MutableStateFlow<List<com.radmon.radmonradio.data.model.PlayedTrack>>(emptyList())
+
+    /** The last few songs played, for Search's "Tracks Played"; kept when a refresh fails, as on iOS. */
+    val recentTracks: StateFlow<List<com.radmon.radmonradio.data.model.PlayedTrack>> = _recentTracks.asStateFlow()
+
+    fun loadRecentTracks() {
+        viewModelScope.launch {
+            repository.history(RECENT_TRACKS_LIMIT).onSuccess { tracks ->
+                // without the song playing now, like iOS's TrackHistory.recent(excluding:)
+                val now = _uiState.value
+                _recentTracks.value = tracks.filterNot {
+                    it.title.equals(now.songTitle, true) && it.artist.equals(now.artistName, true)
+                }
+            }
+        }
+    }
+
     fun dismissHistory() {
         _historyState.value = HistoryState.Idle
     }
     companion object {
+        private const val RECENT_TRACKS_LIMIT = 5
         private const val TAG = "RadioViewModel"
         private const val MAX_RETRY_ATTEMPTS = 3
         private const val BASE_RETRY_DELAY_MS = 5000L

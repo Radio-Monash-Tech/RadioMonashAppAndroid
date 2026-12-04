@@ -1,5 +1,6 @@
 package com.radmon.radmonradio
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -141,7 +142,15 @@ fun MyNavHost(
             AboutScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable("search") {
-            SearchScreen()
+            SearchScreen(
+                // the tab bar already covers that much of the keyboard, so the field sits right on top of it
+                modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding())),
+                radioViewModel = radioViewModel,
+                scheduleViewModel = scheduleViewModel,
+                journalismViewModel = journalismViewModel,
+                onOpenShow = { seriesId -> navController.navigate("show/$seriesId") },
+                onOpenArticle = { articleId -> navController.navigate("article/$articleId") }
+            )
         }
     }
 }
