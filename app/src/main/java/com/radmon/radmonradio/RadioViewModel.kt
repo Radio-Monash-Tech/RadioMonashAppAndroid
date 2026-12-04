@@ -208,10 +208,15 @@ nextPollDelay = calculateBackoffDelay()
             _songFinderState.value = SongFinderState.Error("No song information available")
             return
         }
+        findSongPlatforms(currentState.songTitle, artist)
+    }
+
+    /** Looks up where a song is streaming, for the platform links sheet (Live page and Liked Songs' Share). */
+    fun findSongPlatforms(title: String, artist: String) {
         viewModelScope.launch {
             _songFinderState.value = SongFinderState.Loading
             val result = songFinderRepository.findSongLinks(
-                songName = currentState.songTitle,
+                songName = title,
                 artistName = artist
             )
             _songFinderState.value = result.fold(

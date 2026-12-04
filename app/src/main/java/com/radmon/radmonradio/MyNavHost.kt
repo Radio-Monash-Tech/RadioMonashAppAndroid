@@ -104,7 +104,8 @@ fun MyNavHost(
         }
         composable("library") {
             val savedArticles by journalismViewModel.savedArticles.collectAsStateWithLifecycle()
-            LibraryScreen(navController = navController, savedArticleCount = savedArticles.size)
+            val likedSongs by radioViewModel.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
+            LibraryScreen(navController = navController, likedSongCount = likedSongs.size, savedArticleCount = savedArticles.size)
         }
         composable("savedArticles") {
             SavedArticlesScreen(
