@@ -4,7 +4,7 @@ package com.radmon.radmonradio.ui.screens.live
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Player
@@ -65,6 +66,13 @@ internal fun VolumeControl(mediaController: MediaController?) {
         }
     }
     val primary = MaterialTheme.colorScheme.onBackground
+    val colorScheme = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val sliderColors = SliderDefaults.colors(
+        thumbColor = colorScheme.primary,
+        activeTrackColor = colorScheme.primary,
+        inactiveTrackColor = colorScheme.secondaryContainer
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -106,27 +114,24 @@ internal fun VolumeControl(mediaController: MediaController?) {
             onValueChangeFinished = { dragPosition = null },
             valueRange = 0f..1f,
             modifier = Modifier.weight(1f),
-            colors = SliderDefaults.colors(
-                thumbColor = primary,
-                activeTrackColor = primary,
-                inactiveTrackColor = primary.copy(alpha = 0.3f)
-            ),
+            interactionSource = interactionSource,
+            colors = sliderColors,
+            // a thin upright bar, with a gap either side of it
             thumb = {
-                Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .background(primary, CircleShape)
+                SliderDefaults.Thumb(
+                    interactionSource = interactionSource,
+                    colors = sliderColors,
+                    thumbSize = DpSize(4.dp, 44.dp)
                 )
             },
             track = { sliderState ->
                 SliderDefaults.Track(
                     sliderState = sliderState,
-                    modifier = Modifier.height(4.dp),
-                    thumbTrackGapSize = 0.dp,
-                    colors = SliderDefaults.colors(
-                        activeTrackColor = primary,
-                        inactiveTrackColor = primary.copy(alpha = 0.3f)
-                    )
+                    modifier = Modifier.height(32.dp),
+                    colors = sliderColors,
+                    thumbTrackGapSize = 4.dp,
+                    trackInsideCornerSize = 2.dp,
+                    drawStopIndicator = null
                 )
             }
         )

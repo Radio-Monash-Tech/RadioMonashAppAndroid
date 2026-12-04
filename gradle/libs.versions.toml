@@ -17,6 +17,7 @@ lifecycle = "2.9.4"
 material3 = "1.4.0"
 materialIcons = "1.7.8"
 media3 = "1.8.0"
+mediarouter = "1.8.1"
 navigationCompose = "2.9.6"
 palette = "1.0.0"
 work = "2.10.0"
@@ -60,6 +61,9 @@ androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 androidx-media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+
+# opens Android's audio output picker (Bluetooth, wired, phone speaker)
+androidx-mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 
 # Networking & Image Loading
 squareup-retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
