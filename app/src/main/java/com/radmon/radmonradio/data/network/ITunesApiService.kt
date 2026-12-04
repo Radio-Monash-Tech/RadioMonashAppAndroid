@@ -3,18 +3,13 @@ package com.radmon.radmonradio.data.network
 import retrofit2.http.GET
 import retrofit2.http.Query
 
+/** iTunes search, for the Apple Music link; no key needed. */
 interface ITunesApiService {
-    /**
-     * Searches iTunes catalog for matching tracks.
-     * @param searchTerm Artist and song name to search for
-     * @param entity Type of content to search (default: "song")
-     * @param limit Maximum number of results (default: 5)
-     * @return Search results containing track information
-     */
     @GET("search")
     suspend fun searchTrack(
         @Query("term") searchTerm: String,
         @Query("entity") entity: String = "song",
-        @Query("limit") limit: Int = 5
+        @Query("limit") limit: Int = 25,
+        @Query("country") country: String = "AU"
     ): ITunesSearchResponse
 }

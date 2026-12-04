@@ -9,7 +9,6 @@ import java.util.concurrent.TimeUnit
 object ApiClient {
     private const val BASE_URL = "https://api.radiocult.fm/"
     private const val ITUNES_BASE_URL = "https://itunes.apple.com/"
-    private const val SONGLINK_BASE_URL = "https://api.song.link/"
     private const val SQUARESPACE_BASE_URL = "https://www.radiomonash.online/"
 
     /** Shared HTTP client with configured timeouts */
@@ -44,16 +43,6 @@ object ApiClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ITunesApiService::class.java)
-    }
-
-    /** Service for fetching multi-platform music links via Song.link */
-    val songLinkApiService: SongLinkApiService by lazy {
-        Retrofit.Builder()
-            .baseUrl(SONGLINK_BASE_URL)
-            .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(SongLinkApiService::class.java)
     }
 
     /** Service for fetching journalism articles from the Radio Monash Squarespace site */

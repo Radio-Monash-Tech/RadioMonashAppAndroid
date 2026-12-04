@@ -127,16 +127,12 @@ fun FavoritesScreen(onNavigateBack: () -> Unit, viewModel: RadioViewModel) {
 
     // Share: where the song streams, the same sheet as the Live page's (iOS opens its song.link page)
     val songFinderState by viewModel.songFinderState.collectAsStateWithLifecycle()
-    when (val state = songFinderState) {
-        is SongFinderState.Loading,
-        is SongFinderState.Success,
-        is SongFinderState.Error -> PlatformLinksBottomSheet(
-            songData = (state as? SongFinderState.Success)?.songData,
-            isLoading = state is SongFinderState.Loading,
-            error = (state as? SongFinderState.Error)?.message,
+    if (songFinderState != SongFinderState.Idle) {
+        PlatformLinksBottomSheet(
+            state = songFinderState,
+            onRetry = { viewModel.retrySongFinder() },
             onDismiss = { viewModel.dismissSongFinder() }
         )
-        SongFinderState.Idle -> Unit
     }
 }
 

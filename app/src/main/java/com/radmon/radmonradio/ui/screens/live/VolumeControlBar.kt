@@ -121,13 +121,13 @@ internal fun VolumeControl(mediaController: MediaController?) {
                 SliderDefaults.Thumb(
                     interactionSource = interactionSource,
                     colors = sliderColors,
-                    thumbSize = DpSize(4.dp, 44.dp)
+                    thumbSize = DpSize(4.dp, 28.dp)
                 )
             },
             track = { sliderState ->
                 SliderDefaults.Track(
                     sliderState = sliderState,
-                    modifier = Modifier.height(32.dp),
+                    modifier = Modifier.height(12.dp),
                     colors = sliderColors,
                     thumbTrackGapSize = 4.dp,
                     trackInsideCornerSize = 2.dp,
