@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @UnstableApi
@@ -34,6 +35,9 @@ class PlaybackService : MediaSessionService() {
     private var notificationManager: CustomNotificationManager? = null
     private var player: ExoPlayer? = null
     private var statsRepository: ListeningStatsRepository? = null
+    private var listeningTracker: ListeningTracker? = null
+    // the show on air, for listening statistics
+    private var listeningShow: ListeningTracker.Show? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isServiceStarted = false
     // reconnecting, like iOS's RadioStream: only a stream that was playing retries
@@ -87,7 +91,19 @@ class PlaybackService : MediaSessionService() {
     }
     
     private fun initializeStatsRepository() {
-        statsRepository = ListeningStatsRepository.getInstance(applicationContext)
+        val repository = ListeningStatsRepository.getInstance(applicationContext)
+        statsRepository = repository
+        listeningTracker = ListeningTracker(repository, serviceScope)
+        serviceScope.launch {
+            NowPlayingInfo.listeningShow.collect { show ->
+                listeningShow = show
+                trackListening()
+            }
+        }
+        // resetting on the statistics screen starts the count again from now
+        serviceScope.launch {
+            repository.resets.drop(1).collect { listeningTracker?.onReset() }
+        }
     }
     
     private fun initializeMediaPlayer() {
@@ -140,7 +156,7 @@ class PlaybackService : MediaSessionService() {
                 logPlaybackStateChange(playbackState)
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                handlePlaybackStateForStats(isPlaying)
+                trackListening()
                 if (isPlaying) {
                     wasPlaying = true
                     reconnectAttempts = 0
@@ -148,6 +164,7 @@ class PlaybackService : MediaSessionService() {
                 }
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                trackListening()
                 if (playWhenReady) {
                     startFresh()
                 } else {
@@ -162,16 +179,15 @@ class PlaybackService : MediaSessionService() {
         }
     }
     
-    private fun handlePlaybackStateForStats(isPlaying: Boolean) {
-        serviceScope.launch {
-            if (isPlaying) {
-                statsRepository?.recordSessionStart()
-                Log.d(TAG, "Session started")
-            } else {
-                statsRepository?.recordSessionEnd()
-                Log.d(TAG, "Session ended")
-            }
+    // playing, waiting on the stream (a reconnect carries on the same session), or stopped; as iOS's StreamState
+    private fun trackListening() {
+        val player = player ?: return
+        val state = when {
+            player.isPlaying -> ListeningTracker.State.PLAYING
+            player.playWhenReady -> ListeningTracker.State.CONNECTING
+            else -> ListeningTracker.State.STOPPED
         }
+        listeningTracker?.update(state, listeningShow)
     }
     
     private fun createStreamMediaItem(): MediaItem {
@@ -351,7 +367,7 @@ notificationManager = CustomNotificationManager(
     private fun recordFinalSessionEnd() {
         try {
             kotlinx.coroutines.runBlocking {
-                statsRepository?.recordSessionEnd()
+                listeningTracker?.finish()
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to record final session", e)

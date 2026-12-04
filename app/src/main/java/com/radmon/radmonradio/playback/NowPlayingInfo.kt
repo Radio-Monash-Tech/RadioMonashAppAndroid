@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.Instant
 
 /**
@@ -32,6 +33,14 @@ object NowPlayingInfo {
     fun updateSchedule(shows: List<ScheduledShow>) {
         schedule.value = shows
     }
+
+    /** The show on air for listening statistics, with its schedule id when the names match (as iOS). */
+    val listeningShow: Flow<ListeningTracker.Show?> = combine(onAir, schedule) { now, shows ->
+        val name = now?.showName ?: return@combine null
+        val slot = shows.firstOrNull { it.isOnAir(Instant.now()) }
+            ?.takeIf { it.series.title.equals(name, ignoreCase = true) }
+        ListeningTracker.Show(name, slot?.series?.id)
+    }.distinctUntilChanged()
 
     /** Null until the first now-playing fetch succeeds. */
     val entry: Flow<Entry?> = combine(onAir, schedule) { now, shows ->

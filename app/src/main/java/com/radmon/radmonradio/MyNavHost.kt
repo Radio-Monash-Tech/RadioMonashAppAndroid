@@ -22,7 +22,7 @@ import com.radmon.radmonradio.ui.screens.journalism.article.ArticleScreen
 import com.radmon.radmonradio.ui.screens.schedule.ScheduleScreen
 import com.radmon.radmonradio.ui.screens.schedule.ShowDetailScreen
 import com.radmon.radmonradio.ui.screens.SearchScreen
-import com.radmon.radmonradio.ui.screens.StatisticsScreen
+import com.radmon.radmonradio.ui.screens.statistics.StatisticsScreen
 import com.radmon.radmonradio.ui.screens.ModernRadioScreen
 import com.radmon.radmonradio.ui.screens.PlaceholderScreen
 import androidx.compose.material.icons.Icons
@@ -57,7 +57,13 @@ fun MyNavHost(
             )
         }
         composable("statistics") {
+            val likes by radioViewModel.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
+            val schedule by scheduleViewModel.uiState.collectAsStateWithLifecycle()
             StatisticsScreen(
+                likes = likes,
+                scheduledShows = schedule.shows,
+                onOpenShow = { seriesId -> navController.navigate("show/$seriesId") },
+                onOpenLikedSongs = { navController.navigate("favorites") },
                 onNavigateBack = { navController.popBackStack() }
             )
         }

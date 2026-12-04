@@ -41,7 +41,7 @@ fun LibraryScreen(navController: NavController, likedSongCount: Int = 0, savedAr
             }
             item {
                 ListItem(
-                    headlineContent = { Text("Listening Stats") },
+                    headlineContent = { Text("Listening Statistics") },
                     leadingContent = { Icon(Icons.Filled.BarChart, contentDescription = null) },
                     modifier = Modifier.clickable { navController.navigate("statistics") }
                 )
