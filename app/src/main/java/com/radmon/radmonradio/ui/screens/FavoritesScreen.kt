@@ -3,7 +3,7 @@ package com.radmon.radmonradio.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
+import com.radmon.radmonradio.ui.components.MarqueeText
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -200,19 +200,15 @@ private fun LikedSongRow(track: FavoriteTrack, onShare: () -> Unit, onDelete: ()
                             .weight(1f)
                             .padding(start = 12.dp, end = 8.dp)
                     ) {
-                        Text(
+                        MarqueeText(
                             track.title,
                             style = MaterialTheme.typography.bodyLarge,
                             color = cs.onSurface,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee()
                         )
-                        Text(
+                        MarqueeText(
                             track.artist,
                             style = MaterialTheme.typography.bodyMedium,
                             color = cs.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee()
                         )
                     }
                     Text(

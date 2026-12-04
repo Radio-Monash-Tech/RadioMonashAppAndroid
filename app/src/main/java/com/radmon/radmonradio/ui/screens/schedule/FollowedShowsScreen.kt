@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import com.radmon.radmonradio.ui.components.MarqueeText
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -169,9 +170,9 @@ private fun FollowedRow(title: String, next: String?, onClick: () -> Unit, onUnf
                 }
         ) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                MarqueeText(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                 if (next != null) {
-                    Text(
+                    MarqueeText(
                         next,
                         style = MaterialTheme.typography.bodyMedium,
                         color = cs.onSurfaceVariant,

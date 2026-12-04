@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.radmon.radmonradio.HistoryState
@@ -135,7 +134,7 @@ private fun TrackRow(title: String, artist: String?, artworkUrl: String?, label:
                     .padding(12.dp)
             )
         }
-        Column(modifier = Modifier.padding(start = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
             if (label != null) {
                 Text(
                     text = label,
@@ -143,20 +142,16 @@ private fun TrackRow(title: String, artist: String?, artworkUrl: String?, label:
                     color = MaterialTheme.colorScheme.primary
                 )
             }
-            Text(
+            MarqueeText(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
             )
             if (artist != null) {
-                Text(
+                MarqueeText(
                     text = artist,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
