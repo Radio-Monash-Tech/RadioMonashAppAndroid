@@ -24,9 +24,7 @@ import com.radmon.radmonradio.ui.screens.schedule.ShowDetailScreen
 import com.radmon.radmonradio.ui.screens.SearchScreen
 import com.radmon.radmonradio.ui.screens.statistics.StatisticsScreen
 import com.radmon.radmonradio.ui.screens.ModernRadioScreen
-import com.radmon.radmonradio.ui.screens.PlaceholderScreen
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import com.radmon.radmonradio.ui.screens.schedule.FollowedShowsScreen
 import com.radmon.radmonradio.ui.screens.settings.AboutScreen
 import com.radmon.radmonradio.ui.screens.settings.SettingsScreen
 
@@ -111,7 +109,13 @@ fun MyNavHost(
         composable("library") {
             val savedArticles by journalismViewModel.savedArticles.collectAsStateWithLifecycle()
             val likedSongs by radioViewModel.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
-            LibraryScreen(navController = navController, likedSongCount = likedSongs.size, savedArticleCount = savedArticles.size)
+            val schedule by scheduleViewModel.uiState.collectAsStateWithLifecycle()
+            LibraryScreen(
+                navController = navController,
+                likedSongCount = likedSongs.size,
+                savedArticleCount = savedArticles.size,
+                followedShowCount = schedule.followedIds.size
+            )
         }
         composable("savedArticles") {
             SavedArticlesScreen(
@@ -121,7 +125,11 @@ fun MyNavHost(
             )
         }
         composable("followedShows") {
-            PlaceholderScreen(title = "Followed Shows", subtitle = "Coming soon.", icon = Icons.Filled.Notifications)
+            FollowedShowsScreen(
+                viewModel = scheduleViewModel,
+                onOpenShow = { seriesId -> navController.navigate("show/$seriesId") },
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
         composable("settings") {
             SettingsScreen(

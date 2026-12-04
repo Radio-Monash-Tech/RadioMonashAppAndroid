@@ -1,6 +1,9 @@
 /** Every bookmarked article, newest save first; swipe to remove (mirrors iOS's SavedArticlesView). */
 package com.radmon.radmonradio.ui.screens.journalism
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -74,7 +77,8 @@ fun SavedArticlesScreen(
                         onClick = { onOpenArticle(saved.article.id) },
                         onDelete = { viewModel.unsave(saved.article.id) }
                     )
-                    HorizontalDivider()
+                    // inset to the text
+                    HorizontalDivider(Modifier.padding(start = 20.dp))
                 }
             }
         }
@@ -105,12 +109,21 @@ private fun SavedRow(saved: SavedArticle, onClick: () -> Unit, onDelete: () -> U
             }
         }
     ) {
-        Surface(onClick = onClick, color = cs.background, modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            onClick = onClick,
+            color = cs.background,
+            modifier = Modifier
+                .fillMaxWidth()
+                // TalkBack reads the row as one item, with Delete as an action (swiping is hard to find)
+                .semantics(mergeDescendants = true) {
+                    customActions = listOf(CustomAccessibilityAction("Delete") { onDelete(); true })
+                }
+        ) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                 Text(
                     saved.article.title,
                     color = cs.onSurface,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -118,7 +131,7 @@ private fun SavedRow(saved: SavedArticle, onClick: () -> Unit, onDelete: () -> U
                 if (saved.isDownloaded) {
                     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            Icons.Filled.DownloadDone,
+                            Icons.Filled.DownloadForOffline,
                             contentDescription = null,
                             tint = cs.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)

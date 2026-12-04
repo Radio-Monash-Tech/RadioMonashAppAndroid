@@ -1,9 +1,6 @@
 package com.radmon.radmonradio.data.model
 
-/**
- * A stretch of listening during one show; segments sharing a session id are one listen.
- * Mirrors iOS's ListeningSegment. Times are epoch milliseconds.
- */
+/** A stretch of listening during one show; segments sharing a session id are one listen. */
 data class ListeningSegment(
     val id: String,
     val sessionId: String,

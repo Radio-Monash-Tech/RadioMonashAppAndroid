@@ -9,10 +9,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/**
- * Records how long the stream plays and which show was on, on the device only; a port of iOS's
- * ListeningTracker. Call [update] from the main thread whenever the playing state or the show changes.
- */
+/** Records how long the stream plays and which show was on, on the device only */
 class ListeningTracker(
     private val repository: ListeningStatsRepository,
     private val scope: CoroutineScope
