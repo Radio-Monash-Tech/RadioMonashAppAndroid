@@ -1,7 +1,3 @@
-/**
- * Foreground service managing radio stream playback.
- * Handles MediaSession, notifications, and listening time tracking.
- */
 package com.radmon.radmonradio.playback
 import android.net.Uri
 import androidx.media3.common.MediaMetadata
@@ -57,8 +53,6 @@ class PlaybackService : MediaSessionService() {
         watchNowPlaying()
     }
 
-    // puts the Live page's now playing on the stream item, so the notification and lock screen
-    // show the song's cover (or the station image during a show) instead of the stream's own tags
     private fun watchNowPlaying() {
         serviceScope.launch {
             NowPlayingInfo.entry.collect { track ->
@@ -69,7 +63,10 @@ class PlaybackService : MediaSessionService() {
                     .setTitle(track.title)
                     .setArtist(track.subtitle)
                     .setStation(NowPlayingInfo.STATION_NAME)
-                    .setArtworkUri(Uri.parse(track.artworkUrl))
+                    .apply {
+                        if (track.artworkUrl.isNotBlank()) setArtworkUri(Uri.parse(track.artworkUrl))
+                        else setArtworkData(AppIconArtwork.pngBytes(this@PlaybackService), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    }
                     .build()
                 if (item.mediaMetadata == metadata) return@collect
                 // same uri and live settings, so the player updates it in place without rebuffering
@@ -110,8 +107,7 @@ class PlaybackService : MediaSessionService() {
         player = createConfiguredPlayer().apply {
             addListener(createPlayerListener())
             setMediaItem(createStreamMediaItem())
-            // ready but paused: the app plays on launch only with "Resume on Launch" on,
-            // and the tile, shortcuts and notification send their own play command
+
             playWhenReady = false
             prepare()
         }
@@ -133,8 +129,7 @@ class PlaybackService : MediaSessionService() {
             .setLoadControl(loadControl)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setHandleAudioBecomingNoisy(true)
-            // Lets the session (and the in-app volume slider) read and set the device media
-            // volume, and report hardware volume-key changes back to controllers.
+
             .setDeviceVolumeControlEnabled(true)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -179,7 +174,7 @@ class PlaybackService : MediaSessionService() {
         }
     }
     
-    // playing, waiting on the stream (a reconnect carries on the same session), or stopped; as iOS's StreamState
+    // playing, waiting on the stream (a reconnect carries on the same session)
     private fun trackListening() {
         val player = player ?: return
         val state = when {
@@ -193,6 +188,14 @@ class PlaybackService : MediaSessionService() {
     private fun createStreamMediaItem(): MediaItem {
         return MediaItem.Builder()
             .setUri(STREAM_URL)
+            // shown by the media player until the Live page's now playing arrives
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(NowPlayingInfo.STATION_NAME)
+                    .setStation(NowPlayingInfo.STATION_NAME)
+                    .setArtworkData(AppIconArtwork.pngBytes(this), MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                    .build()
+            )
             .setLiveConfiguration(
                 MediaItem.LiveConfiguration.Builder()
                     .setMaxPlaybackSpeed(MAX_LIVE_PLAYBACK_SPEED)
@@ -221,12 +224,6 @@ notificationManager = CustomNotificationManager(
         )
     }
 
-    /**
-     * CustomNotificationManager builds its own notification and manages this service's
-     * foreground state directly (via its own Player.Listener). Without this override, Media3's
-     * built-in default notification system also runs in parallel, producing a second,
-     * generic-looking "player" for this app alongside the custom one.
-     */
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
     }
 
@@ -245,11 +242,6 @@ notificationManager = CustomNotificationManager(
         }
     }
 
-    /**
-     * The connection failed or dropped. A stream that was playing reconnects with longer waits each time
-     * (1, 2, 4, 8, 16, 16 seconds); a first connection fails straight away. Failing shows no message:
-     * the play button goes back to play and the badge reads OFFLINE, as on iOS.
-     */
     private fun streamDropped() {
         val player = player ?: return
         if (isDestroyed || !player.playWhenReady) return
@@ -334,10 +326,6 @@ notificationManager = CustomNotificationManager(
     }
 
     private fun handleTaskRemoval() {
-        // the app doesn't support background playback. stopSelf() alone isn't enough here:
-        // it only takes effect once every bound client (e.g. MainActivity's MediaController)
-        // has unbound, which can lag behind the task being swiped away. So release everything
-        // - stream, media session, notification - immediately instead of waiting for that.
         mediaSession?.player?.apply {
             pause()
             stop()
