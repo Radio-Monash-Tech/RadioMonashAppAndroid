@@ -19,6 +19,7 @@ import com.radmon.radmonradio.ui.screens.FavoritesScreen
 import com.radmon.radmonradio.ui.screens.LibraryScreen
 import com.radmon.radmonradio.ui.screens.journalism.SavedArticlesScreen
 import com.radmon.radmonradio.ui.screens.journalism.article.ArticleScreen
+import com.radmon.radmonradio.ui.screens.schedule.FollowedShowsScreen
 import com.radmon.radmonradio.ui.screens.schedule.ScheduleScreen
 import com.radmon.radmonradio.ui.screens.schedule.ShowDetailScreen
 import com.radmon.radmonradio.ui.screens.SearchScreen
@@ -114,7 +115,11 @@ fun MyNavHost(
             )
         }
         composable("followedShows") {
-            PlaceholderScreen(title = "Followed Shows", subtitle = "Coming soon.", icon = Icons.Filled.Notifications)
+            FollowedShowsScreen(
+                viewModel = scheduleViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onShowSelected = { seriesId -> navController.navigate("show/$seriesId") }
+            )
         }
         composable("settings") {
             SettingsScreen(
@@ -126,7 +131,13 @@ fun MyNavHost(
             AboutScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable("search") {
-            SearchScreen()
+            SearchScreen(
+                scheduleViewModel = scheduleViewModel,
+                journalismViewModel = journalismViewModel,
+                radioViewModel = radioViewModel,
+                onShowSelected = { seriesId -> navController.navigate("show/$seriesId") },
+                onOpenArticle = { articleId -> navController.navigate("article/$articleId") }
+            )
         }
     }
 }
