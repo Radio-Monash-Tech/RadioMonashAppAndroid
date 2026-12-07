@@ -9,7 +9,7 @@ import com.radmon.radmonradio.data.model.FavoriteTrack
 import com.radmon.radmonradio.data.model.NowPlaying
 import com.radmon.radmonradio.data.model.PlayedTrack
 import com.radmon.radmonradio.data.network.ScheduleLiveResponse
-import com.radmon.radmonradio.data.network.SongData
+import com.radmon.radmonradio.data.model.ITunesTrack
 import com.radmon.radmonradio.data.network.toNowPlaying
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -30,7 +30,7 @@ enum class Connectivity {
 
 data class RadioUiState(
     val songTitle: String = DEFAULT_TITLE,
-    // null while a show is on air and no specific song is identified, matching iOS's displayArtist
+    // null while a show is on air and no specific song is identified
     val artistName: String? = DEFAULT_ARTIST,
     val artworkUrl: String = DEFAULT_ARTWORK_URL,
     val connectivity: Connectivity = Connectivity.GOOD,
@@ -39,8 +39,7 @@ data class RadioUiState(
     companion object {
         private const val DEFAULT_TITLE = "Radio Monash"
         private const val DEFAULT_ARTIST = "Live Stream"
-        const val DEFAULT_ARTWORK_URL =
-            "https://d4mt18vwj73wk.cloudfront.net/stationImage/2025-04-22T05:02:43Z-1024x1024.jpeg"
+        const val DEFAULT_ARTWORK_URL = NowPlayingInfo.STATION_ARTWORK_URL
     }
 }
 
@@ -56,6 +55,9 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
     
     val uiState: StateFlow<RadioUiState> = _uiState.asStateFlow()
     private var pollingJob: Job? = null
+    private var songFinderJob: Job? = null
+    // the song RadioCult named, kept during a show too (the screen shows the show's name instead)
+    private var nowPlaying: NowPlaying = NowPlaying.offAir
     private var retryCount = 0
     init {
         initializeMetadataPolling()
@@ -100,26 +102,18 @@ nextPollDelay = calculateBackoffDelay()
     }
 
     private fun updateStateWithNowPlaying(nowPlaying: NowPlaying, liveShow: com.radmon.radmonradio.data.model.LiveShow?) {
-        // the station logo during a show, with no song named, or with no cover art - mirrors iOS's showsStationLogo
-        val showsStationLogo = liveShow != null || nowPlaying == NowPlaying.offAir || nowPlaying.artworkUrl == null
+        this.nowPlaying = nowPlaying
+        val onAir = NowPlayingInfo.OnAir.from(nowPlaying, liveShow)
         _uiState.update { currentState ->
             currentState.copy(
-                songTitle = liveShow?.name ?: nowPlaying.title,
-                artistName = if (liveShow != null) null else nowPlaying.artist,
-                artworkUrl = if (showsStationLogo) RadioUiState.DEFAULT_ARTWORK_URL else nowPlaying.artworkUrl!!,
+                songTitle = onAir.title,
+                artistName = onAir.artist,
+                artworkUrl = onAir.artworkUrl,
                 connectivity = Connectivity.GOOD
             )
         }
-        // the notification shows the same: the song's cover, or the show with the station image
-        val shown = _uiState.value
-        NowPlayingInfo.update(
-            NowPlayingInfo.OnAir(
-                title = shown.songTitle,
-                artist = shown.artistName,
-                showName = liveShow?.name,
-                artworkUrl = shown.artworkUrl
-            )
-        )
+        // the notification and widget show the same: the song's cover, or the show with the station image
+        NowPlayingInfo.update(onAir)
         resetErrorState()
     }
 
@@ -147,7 +141,6 @@ nextPollDelay = calculateBackoffDelay()
         }
     }
 
-    // like iOS: keep showing the last song, and let the badge say what's wrong
     private fun handleErrorResponse(error: Throwable) {
         Log.e(TAG, "Metadata fetch error", error)
         val isOffline = error is java.net.UnknownHostException || error is java.net.ConnectException
@@ -201,28 +194,40 @@ nextPollDelay = calculateBackoffDelay()
             favoritesRepository.toggleFavorite(track)
         }
     }
+    /** Double-tap on the artwork: opens the streaming links once the song is known */
     fun findCurrentSongPlatforms() {
-        val currentState = _uiState.value
-        val artist = currentState.artistName
-        if (currentState.songTitle.isEmpty() || artist.isNullOrEmpty()) {
-            _songFinderState.value = SongFinderState.Error("No song information available")
-            return
-        }
-        viewModelScope.launch {
-            _songFinderState.value = SongFinderState.Loading
-            val result = songFinderRepository.findSongLinks(
-                songName = currentState.songTitle,
-                artistName = artist
-            )
-            _songFinderState.value = result.fold(
-                onSuccess = { songData -> SongFinderState.Success(songData) },
+        val song = nowPlaying
+        // radiocult hasn't named a song, so there's nothing to look up
+        if (song == NowPlaying.offAir || song.title.isBlank() || song.artist.isBlank()) return
+        findSongPlatforms(song.title, song.artist, song.duration)
+    }
+
+    /** Looks up where a song is streaming, for the "Listen on" sheet (Live page and Liked Songs' Share). */
+    fun findSongPlatforms(title: String, artist: String, duration: Double? = null) {
+        val query = SongQuery(title, artist, duration)
+        songFinderJob?.cancel()
+        songFinderJob = viewModelScope.launch {
+            _songFinderState.value = SongFinderState.Loading(query)
+            _songFinderState.value = songFinderRepository.track(title, artist, duration).fold(
+                onSuccess = { track ->
+                    if (track != null) SongFinderState.Found(query, track) else SongFinderState.NotFound(query)
+                },
                 onFailure = { error ->
-                    SongFinderState.Error(error.message ?: "Failed to find platforms")
+                    Log.w(TAG, "iTunes lookup failed", error)
+                    SongFinderState.Failed(query)
                 }
             )
         }
     }
+
+    /** Try Again on the sheet. */
+    fun retrySongFinder() {
+        val query = _songFinderState.value.query ?: return
+        findSongPlatforms(query.title, query.artist, query.duration)
+    }
+
     fun dismissSongFinder() {
+        songFinderJob?.cancel()
         _songFinderState.value = SongFinderState.Idle
     }
     fun loadHistory(limit: Int = 5) {
@@ -234,10 +239,28 @@ nextPollDelay = calculateBackoffDelay()
             )
         }
     }
+    private val _recentTracks = MutableStateFlow<List<com.radmon.radmonradio.data.model.PlayedTrack>>(emptyList())
+
+    /** The last few songs played, for Search's "Tracks Played"; kept when a refresh fails */
+    val recentTracks: StateFlow<List<com.radmon.radmonradio.data.model.PlayedTrack>> = _recentTracks.asStateFlow()
+
+    fun loadRecentTracks() {
+        viewModelScope.launch {
+            repository.history(RECENT_TRACKS_LIMIT).onSuccess { tracks ->
+                // without the song playing now
+                val now = _uiState.value
+                _recentTracks.value = tracks.filterNot {
+                    it.title.equals(now.songTitle, true) && it.artist.equals(now.artistName, true)
+                }
+            }
+        }
+    }
+
     fun dismissHistory() {
         _historyState.value = HistoryState.Idle
     }
     companion object {
+        private const val RECENT_TRACKS_LIMIT = 5
         private const val TAG = "RadioViewModel"
         private const val MAX_RETRY_ATTEMPTS = 3
         private const val BASE_RETRY_DELAY_MS = 5000L
@@ -250,11 +273,18 @@ nextPollDelay = calculateBackoffDelay()
     }
 }
 
+/** The song the "Listen on" sheet is looking for. */
+data class SongQuery(val title: String, val artist: String, val duration: Double?)
+
+/** Where the iTunes lookup is up to, mirroring. */
 sealed class SongFinderState {
+    open val query: SongQuery? get() = null
+
     data object Idle : SongFinderState()
-    data object Loading : SongFinderState()
-    data class Success(val songData: SongData) : SongFinderState()
-    data class Error(val message: String) : SongFinderState()
+    data class Loading(override val query: SongQuery) : SongFinderState()
+    data class Found(override val query: SongQuery, val track: ITunesTrack) : SongFinderState()
+    data class NotFound(override val query: SongQuery) : SongFinderState()
+    data class Failed(override val query: SongQuery) : SongFinderState()
 }
 
 sealed class HistoryState {

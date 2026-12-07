@@ -1,7 +1,4 @@
-/**
- * Manages media notifications for radio playback.
- * Creates and updates notifications with track artwork and playback controls.
- */
+/** Manages media notifications for radio playback. */
 package com.radmon.radmonradio.playback
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -54,12 +51,6 @@ class CustomNotificationManager(
         updateNotification()
     }
 
-    /**
-     * Called each time the service is started. A start through startForegroundService() (the app at launch,
-     * the quick settings tile, the notification's buttons) must be followed by startForeground() within
-     * seconds, or Android reports the app as not responding. Waiting for playback isn't enough: offline,
-     * or while paused, the stream never plays. So go foreground now, then drop back if nothing is playing.
-     */
     @SuppressLint("MissingPermission")
     fun onServiceStarted() {
         if (isDestroyed) return
@@ -157,7 +148,7 @@ class CustomNotificationManager(
         largeIcon: Bitmap?
     ): Notification {
         val builder = NotificationCompat.Builder(service, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_custom_radio_statusbar)
+            .setSmallIcon(R.drawable.ic_stat_radmon)
             .setContentTitle(title ?: DEFAULT_TITLE)
             .setContentText(artist ?: DEFAULT_ARTIST)
             .setContentIntent(createContentIntent())
@@ -171,7 +162,7 @@ class CustomNotificationManager(
                 MediaStyleNotificationHelper.MediaStyle(session)
                     .setShowActionsInCompactView(0, 1)
             )
-        largeIcon?.let { builder.setLargeIcon(it) }
+        builder.setLargeIcon(largeIcon ?: AppIconArtwork.bitmap(service))
         val playPauseAction = if (isPlaying) {
             NotificationCompat.Action(
                 R.drawable.ic_custom_pause,
@@ -268,9 +259,7 @@ class CustomNotificationManager(
         notification: Notification,
         isPlaying: Boolean
     ) {
-        // the service was started with startForegroundService(), which requires a prompt
-        // startForeground() call regardless of play state; once that's satisfied, foreground
-        // status is only held while actually playing.
+
         if (isPlaying || !hasStartedForeground) {
             try {
                 ServiceCompat.startForeground(
@@ -344,7 +333,8 @@ class CustomNotificationManager(
         private const val ACTION_PAUSE = "com.radmon.radmonradio.PAUSE"
         private const val DEFAULT_TITLE = "Radio Monash"
         private const val DEFAULT_ARTIST = "Live Stream"
-        private const val DEFAULT_ACCENT = 0xFF1DB954.toInt()
+        // the blue of the app icon; keep in step with @color/brand_blue
+        private const val DEFAULT_ACCENT = 0xFF0439D9.toInt()
         private const val PAUSE_TIMEOUT_MS = 5 * 60 * 1000L
     }
 }

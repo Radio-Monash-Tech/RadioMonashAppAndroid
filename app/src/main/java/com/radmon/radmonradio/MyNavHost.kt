@@ -1,5 +1,6 @@
 package com.radmon.radmonradio
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -19,15 +20,12 @@ import com.radmon.radmonradio.ui.screens.FavoritesScreen
 import com.radmon.radmonradio.ui.screens.LibraryScreen
 import com.radmon.radmonradio.ui.screens.journalism.SavedArticlesScreen
 import com.radmon.radmonradio.ui.screens.journalism.article.ArticleScreen
-import com.radmon.radmonradio.ui.screens.schedule.FollowedShowsScreen
 import com.radmon.radmonradio.ui.screens.schedule.ScheduleScreen
 import com.radmon.radmonradio.ui.screens.schedule.ShowDetailScreen
 import com.radmon.radmonradio.ui.screens.SearchScreen
-import com.radmon.radmonradio.ui.screens.StatisticsScreen
+import com.radmon.radmonradio.ui.screens.statistics.StatisticsScreen
 import com.radmon.radmonradio.ui.screens.ModernRadioScreen
-import com.radmon.radmonradio.ui.screens.PlaceholderScreen
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import com.radmon.radmonradio.ui.screens.schedule.FollowedShowsScreen
 import com.radmon.radmonradio.ui.screens.settings.AboutScreen
 import com.radmon.radmonradio.ui.screens.settings.SettingsScreen
 
@@ -58,7 +56,13 @@ fun MyNavHost(
             )
         }
         composable("statistics") {
+            val likes by radioViewModel.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
+            val schedule by scheduleViewModel.uiState.collectAsStateWithLifecycle()
             StatisticsScreen(
+                likes = likes,
+                scheduledShows = schedule.shows,
+                onOpenShow = { seriesId -> navController.navigate("show/$seriesId") },
+                onOpenLikedSongs = { navController.navigate("favorites") },
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -105,7 +109,14 @@ fun MyNavHost(
         }
         composable("library") {
             val savedArticles by journalismViewModel.savedArticles.collectAsStateWithLifecycle()
-            LibraryScreen(navController = navController, savedArticleCount = savedArticles.size)
+            val likedSongs by radioViewModel.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
+            val schedule by scheduleViewModel.uiState.collectAsStateWithLifecycle()
+            LibraryScreen(
+                navController = navController,
+                likedSongCount = likedSongs.size,
+                savedArticleCount = savedArticles.size,
+                followedShowCount = schedule.followedIds.size
+            )
         }
         composable("savedArticles") {
             SavedArticlesScreen(
@@ -117,8 +128,8 @@ fun MyNavHost(
         composable("followedShows") {
             FollowedShowsScreen(
                 viewModel = scheduleViewModel,
-                onNavigateBack = { navController.popBackStack() },
-                onShowSelected = { seriesId -> navController.navigate("show/$seriesId") }
+                onOpenShow = { seriesId -> navController.navigate("show/$seriesId") },
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         composable("settings") {
@@ -132,10 +143,12 @@ fun MyNavHost(
         }
         composable("search") {
             SearchScreen(
+                // the tab bar already covers that much of the keyboard, so the field sits right on top of it
+                modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = innerPadding.calculateBottomPadding())),
+                radioViewModel = radioViewModel,
                 scheduleViewModel = scheduleViewModel,
                 journalismViewModel = journalismViewModel,
-                radioViewModel = radioViewModel,
-                onShowSelected = { seriesId -> navController.navigate("show/$seriesId") },
+                onOpenShow = { seriesId -> navController.navigate("show/$seriesId") },
                 onOpenArticle = { articleId -> navController.navigate("article/$articleId") }
             )
         }

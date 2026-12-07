@@ -139,18 +139,12 @@ fun ModernRadioScreen(
             }
         )
         val songFinderState by viewModel.songFinderState.collectAsStateWithLifecycle()
-        when (val state = songFinderState) {
-            is SongFinderState.Loading,
-            is SongFinderState.Success,
-            is SongFinderState.Error -> {
-                PlatformLinksBottomSheet(
-                    songData = (state as? SongFinderState.Success)?.songData,
-                    isLoading = state is SongFinderState.Loading,
-                    error = (state as? SongFinderState.Error)?.message,
-                    onDismiss = { viewModel.dismissSongFinder() }
-                )
-            }
-            SongFinderState.Idle -> {  }
+        if (songFinderState != SongFinderState.Idle) {
+            PlatformLinksBottomSheet(
+                state = songFinderState,
+                onRetry = { viewModel.retrySongFinder() },
+                onDismiss = { viewModel.dismissSongFinder() }
+            )
         }
         val historyState by viewModel.historyState.collectAsStateWithLifecycle()
         if (historyState != HistoryState.Idle) {

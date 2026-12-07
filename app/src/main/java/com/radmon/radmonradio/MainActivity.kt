@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         configureEdgeToEdgeDisplay()
         Perf.init(applicationContext)
-        // like iOS: load the schedule at launch so show reminders are kept up to date
+        // load the schedule at launch so show reminders are kept up to date
         scheduleViewModel.loadIfNeeded()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -229,12 +229,11 @@ notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
-// routes that show the bottom tab bar; matches the iOS tab order exactly:
-// Live, Schedule, Journalism, Library, Search
+// routes that show the bottom tab bar
 val TOP_LEVEL_ROUTES = listOf("radio", "schedule", "articles", "library", "search")
 
-// tabs that show the mini player; not Live (it is the player) or Search
-private val MINI_PLAYER_ROUTES = setOf("schedule", "articles", "library")
+// tabs that show the mini player: every tab but Live (it is the player)
+private val MINI_PLAYER_ROUTES = setOf("schedule", "articles", "library", "search")
 
 // switch tabs, keeping each tab's back stack
 private fun NavHostController.navigateToTab(route: String) {

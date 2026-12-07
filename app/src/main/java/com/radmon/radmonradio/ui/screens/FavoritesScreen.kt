@@ -1,185 +1,251 @@
-/** Favorites screen displaying user-liked tracks with swipe-to-delete. */
+/** Every song the user hearted, newest first (mirrors iOS's LikedSongsView). */
 package com.radmon.radmonradio.ui.screens
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.*
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import com.radmon.radmonradio.ui.components.MarqueeText
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.background
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.radmon.radmonradio.RadioUiState
 import com.radmon.radmonradio.RadioViewModel
+import com.radmon.radmonradio.SongFinderState
+import com.radmon.radmonradio.data.model.FavoriteTrack
+import com.radmon.radmonradio.ui.components.PlatformLinksBottomSheet
 import kotlinx.coroutines.launch
-import java.util.*
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val likedDateFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("d MMM").withZone(ZoneId.systemDefault())
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FavoritesScreen(onNavigateBack: () -> Unit, viewModel: RadioViewModel) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle(initialValue = emptyList())
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("favorites_filters", android.content.Context.MODE_PRIVATE) }
-    var artistFilter by remember { mutableStateOf<String?>(null) }
-    var sortOption by remember { mutableStateOf(SortOption.Recent) }
-    LaunchedEffect(Unit) {
-        artistFilter = prefs.getString("artist", null)
-        sortOption = prefs.getString("sortOption", SortOption.Recent.name)?.let { SortOption.valueOf(it) } ?: SortOption.Recent
-    }
-    LaunchedEffect(artistFilter, sortOption) {
-        prefs.edit()
-            .putString("artist", artistFilter)
-            .putString("sortOption", sortOption.name)
-            .apply()
-    }
-    val artists = remember(favorites) { favorites.map { it.artist }.distinct().sorted() }
-    val filtered = favorites.filter { ft ->
-        artistFilter == null || ft.artist.equals(artistFilter, true)
-    }
-    val sorted = when (sortOption) {
-        SortOption.Recent -> filtered.sortedByDescending { it.likedAt }
-        SortOption.Oldest -> filtered.sortedBy { it.likedAt }
-        SortOption.TitleAZ -> filtered.sortedBy { it.title.lowercase(Locale.getDefault()) }
-        SortOption.ArtistAZ -> filtered.sortedBy { it.artist.lowercase(Locale.getDefault()) }
-    }
+    val tracks = remember(favorites) { favorites.sortedByDescending { it.likedAt } }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    // removes the song, with Undo (Android's usual stand-in for iOS's confirm-free delete)
+    fun unlike(track: FavoriteTrack) {
+        viewModel.toggleFavorite(track)
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "Removed from Liked Songs",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.toggleFavorite(track)
+        }
+    }
+
     Scaffold(
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = {
-                    val total = favorites.size
-                    val count = sorted.size
-                    Text(
-                        text = if (total == count) "Liked Songs ($count)" else "Liked Songs ($count of $total)",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-navigationIcon = {
+                title = { Text("Liked Songs") },
+                navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = {  }) {
-                        Icon(imageVector = Icons.Default.FilterList, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
             )
         }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                var expanded by remember { mutableStateOf(false) }
-                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-                    OutlinedTextField(
-                        value = artistFilter ?: "All Artists",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Artist") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).widthIn(min = 160.dp)
+    ) { inner ->
+        if (tracks.isEmpty()) {
+            EmptyLiked(Modifier.padding(inner))
+        } else {
+            LazyColumn(Modifier.fillMaxSize().padding(inner)) {
+                items(tracks, key = { "${it.title}\u0000${it.artist}\u0000${it.likedAt}" }) { track ->
+                    LikedSongRow(
+                        track = track,
+                        onShare = { viewModel.findSongPlatforms(track.title, track.artist) },
+                        onDelete = { unlike(track) }
                     )
-                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        DropdownMenuItem(text = { Text("All Artists") }, onClick = {
-                            artistFilter = null; expanded = false
-                        })
-                        artists.forEach { artist ->
-                            DropdownMenuItem(text = { Text(artist) }, onClick = { artistFilter = artist; expanded = false })
-                        }
-                    }
-                }
-                var sortExpanded by remember { mutableStateOf(false) }
-                ExposedDropdownMenuBox(expanded = sortExpanded, onExpandedChange = { sortExpanded = !sortExpanded }) {
-                    OutlinedTextField(
-                        value = when (sortOption) {
-                            SortOption.Recent -> "Recent"
-                            SortOption.Oldest -> "Oldest"
-                            SortOption.TitleAZ -> "Title A–Z"
-                            SortOption.ArtistAZ -> "Artist A–Z"
-                        },
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Sort") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = sortExpanded) },
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).widthIn(min = 140.dp)
-                    )
-                    ExposedDropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Recent") }, onClick = { sortOption = SortOption.Recent; sortExpanded = false })
-                        DropdownMenuItem(text = { Text("Oldest") }, onClick = { sortOption = SortOption.Oldest; sortExpanded = false })
-                        DropdownMenuItem(text = { Text("Title A–Z") }, onClick = { sortOption = SortOption.TitleAZ; sortExpanded = false })
-                        DropdownMenuItem(text = { Text("Artist A–Z") }, onClick = { sortOption = SortOption.ArtistAZ; sortExpanded = false })
-                    }
+                    HorizontalDivider(Modifier.padding(start = 76.dp))
                 }
             }
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(sorted, key = { it.title + it.artist + it.likedAt }) { ft ->
-                    val dismissState = rememberSwipeToDismissBoxState(
-                        confirmValueChange = { value ->
-                            if (value != SwipeToDismissBoxValue.Settled) {
-                                viewModel.toggleFavorite(ft)
-                                scope.launch {
-                                    val res = snackbarHostState.showSnackbar(
-                                        message = "Removed from Liked Songs",
-                                        actionLabel = "Undo",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (res == SnackbarResult.ActionPerformed) {
-                                        viewModel.toggleFavorite(ft)
-                                    }
-                                }
-                                true
-                            } else false
-                        }
-                    )
-                    SwipeToDismissBox(
-                        state = dismissState,
-                        backgroundContent = {
-                            val alignment = when (dismissState.dismissDirection) {
-                                SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
-                                SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
-                                else -> Alignment.Center
-                            }
-                            // Material's destructive swipe: error container with its on-colour
-                            val color = MaterialTheme.colorScheme.errorContainer
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(color)
-                                    .padding(horizontal = 20.dp),
-                                contentAlignment = alignment
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
-                        },
-                        content = {
-                            ListItem(
-                                headlineContent = { Text("${ft.title} - ${ft.artist}") }
+        }
+    }
+
+    // Share: where the song streams, the same sheet as the Live page's (iOS opens its song.link page)
+    val songFinderState by viewModel.songFinderState.collectAsStateWithLifecycle()
+    if (songFinderState != SongFinderState.Idle) {
+        PlatformLinksBottomSheet(
+            state = songFinderState,
+            onRetry = { viewModel.retrySongFinder() },
+            onDismiss = { viewModel.dismissSongFinder() }
+        )
+    }
+}
+
+// cover, title, artist, and the date it was liked; swipe left to delete, long-press for Share and Delete
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun LikedSongRow(track: FavoriteTrack, onShare: () -> Unit, onDelete: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val dismissState = rememberSwipeToDismissBoxState()
+    var menuOpen by remember { mutableStateOf(false) }
+    val likedOn = likedDateFormatter.format(Instant.ofEpochMilli(track.likedAt))
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        onDismiss = { value -> if (value == SwipeToDismissBoxValue.EndToStart) onDelete() },
+        backgroundContent = {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .background(cs.error)
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = null, tint = cs.onError)
+            }
+        }
+    ) {
+        Surface(color = cs.background, modifier = Modifier.fillMaxWidth()) {
+            Box {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            onClick = {},
+                            onLongClick = { menuOpen = true },
+                            onLongClickLabel = "Song options"
+                        )
+                        // TalkBack reads the row as one item, with Share and Delete as actions
+                        .semantics(mergeDescendants = true) {
+                            customActions = listOf(
+                                CustomAccessibilityAction("Share") { onShare(); true },
+                                CustomAccessibilityAction("Delete") { onDelete(); true }
                             )
                         }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        model = track.artworkUrl ?: RadioUiState.DEFAULT_ARTWORK_URL,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(cs.surfaceContainerHigh)
                     )
-                    HorizontalDivider()
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp, end = 8.dp)
+                    ) {
+                        MarqueeText(
+                            track.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = cs.onSurface,
+                        )
+                        MarqueeText(
+                            track.artist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        likedOn,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.outline
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Share") },
+                        leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) },
+                        onClick = { menuOpen = false; onShare() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = cs.error) },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = cs.error) },
+                        onClick = { menuOpen = false; onDelete() }
+                    )
                 }
             }
         }
     }
 }
-private enum class SortOption { Recent, Oldest, TitleAZ, ArtistAZ }
+
+@Composable
+private fun EmptyLiked(modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Filled.FavoriteBorder, contentDescription = null, tint = cs.onSurfaceVariant, modifier = Modifier.size(40.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("No Liked Songs", color = cs.onSurface, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+            Text(
+                "Tap the heart on the Live player and the track will be saved here.",
+                color = cs.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}

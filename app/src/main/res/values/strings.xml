@@ -16,4 +16,17 @@
     <string name="cd_favorites">Open favorites</string>
     <string name="cd_toggle_favorite">Toggle favorite</string>
     <string name="favorites_title">Liked Songs</string>
+    <string name="widget_name">Radio Monash</string>
+    <string name="widget_description">What\'s on air now, with play and like.</string>
+    <string name="widget_station_label">· RADIO MONASH</string>
+    <string name="widget_on_air_now">On air now</string>
+    <string name="widget_default_playlist">Default playlist</string>
+    <string name="widget_until">until %1$s</string>
+    <string name="widget_up_next">Up next</string>
+    <string name="widget_no_more_shows">No more shows today.</string>
+    <string name="widget_following">Following</string>
+    <string name="widget_play">Play</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_like">Like this track</string>
+    <string name="widget_unlike">Unlike this track</string>
 </resources>

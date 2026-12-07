@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_background">#0439D9</color>
+    <!-- the blue of the app icon, tinting the notification icon -->
+    <color name="brand_blue">#0439D9</color>
+    <!-- the widget picker's preview; the widget itself is coloured from the app's settings -->
+    <color name="widget_preview_background">#FAF9FF</color>
+    <color name="widget_preview_text">#1A1B21</color>
+    <color name="widget_preview_text_secondary">#44474F</color>
+    <color name="widget_preview_accent">#007AFF</color>
 </resources>

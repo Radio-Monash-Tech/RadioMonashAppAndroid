@@ -16,7 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
+import com.radmon.radmonradio.ui.components.MarqueeText
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,8 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.radmon.radmonradio.RadioUiState
@@ -154,16 +152,13 @@ internal fun MetadataDisplay(uiState: RadioUiState) {
                         slideOutVertically { -it / 2 } + fadeOut()
             }
         ) { title ->
-            Text(
+            MarqueeText(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee()
+                alignment = Alignment.CenterHorizontally,
             )
         }
         // hidden entirely while a show is on air
@@ -178,14 +173,11 @@ internal fun MetadataDisplay(uiState: RadioUiState) {
                             slideOutVertically { -it / 2 } + fadeOut()
                 }
             ) { artist ->
-                Text(
+                MarqueeText(
                     text = artist,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.basicMarquee()
+                    alignment = Alignment.CenterHorizontally,
                 )
             }
         }

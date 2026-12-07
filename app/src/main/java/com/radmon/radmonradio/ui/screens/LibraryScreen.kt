@@ -27,7 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun LibraryScreen(navController: NavController, savedArticleCount: Int = 0) {
+fun LibraryScreen(
+    navController: NavController,
+    likedSongCount: Int = 0,
+    savedArticleCount: Int = 0,
+    followedShowCount: Int = 0
+) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         LazyColumn(contentPadding = innerPadding) {
             item { LibraryTopBar() }
@@ -35,12 +40,13 @@ fun LibraryScreen(navController: NavController, savedArticleCount: Int = 0) {
                 ListItem(
                     headlineContent = { Text("Liked Songs") },
                     leadingContent = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                    trailingContent = { if (likedSongCount > 0) Text("$likedSongCount") },
                     modifier = Modifier.clickable { navController.navigate("favorites") }
                 )
             }
             item {
                 ListItem(
-                    headlineContent = { Text("Listening Stats") },
+                    headlineContent = { Text("Listening Statistics") },
                     leadingContent = { Icon(Icons.Filled.BarChart, contentDescription = null) },
                     modifier = Modifier.clickable { navController.navigate("statistics") }
                 )
@@ -63,6 +69,7 @@ fun LibraryScreen(navController: NavController, savedArticleCount: Int = 0) {
                             contentDescription = null
                         )
                     },
+                    trailingContent = { if (followedShowCount > 0) Text("$followedShowCount") },
                     modifier = Modifier.clickable { navController.navigate("followedShows") }
                 )
             }

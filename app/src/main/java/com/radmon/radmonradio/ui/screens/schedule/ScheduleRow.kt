@@ -1,5 +1,7 @@
 package com.radmon.radmonradio.ui.screens.schedule
 
+import com.radmon.radmonradio.ui.components.MarqueeText
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.radmon.radmonradio.data.model.ScheduledShow
@@ -125,13 +126,10 @@ fun ScheduleRow(
                 // Details
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
+                        MarqueeText(
                             text = show.series.title,
-                            fontSize = 16.sp,
-                            lineHeight = 24.sp,
+                            style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 24.sp),
                             fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         if (isOnAir) {
@@ -139,13 +137,10 @@ fun ScheduleRow(
                         }
                     }
                     show.series.hostLine?.let { hosts ->
-                        Text(
+                        MarqueeText(
                             text = hosts,
+                            style = LocalTextStyle.current.copy(fontSize = 14.sp, lineHeight = 20.sp),
                             color = muted,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
