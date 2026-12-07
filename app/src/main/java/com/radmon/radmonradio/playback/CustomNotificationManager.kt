@@ -333,7 +333,8 @@ class CustomNotificationManager(
         private const val ACTION_PAUSE = "com.radmon.radmonradio.PAUSE"
         private const val DEFAULT_TITLE = "Radio Monash"
         private const val DEFAULT_ARTIST = "Live Stream"
-        private const val DEFAULT_ACCENT = 0xFF1DB954.toInt()
+        // the blue of the app icon; keep in step with @color/brand_blue
+        private const val DEFAULT_ACCENT = 0xFF0439D9.toInt()
         private const val PAUSE_TIMEOUT_MS = 5 * 60 * 1000L
     }
 }

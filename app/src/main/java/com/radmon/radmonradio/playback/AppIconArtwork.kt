@@ -7,7 +7,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.radmon.radmonradio.R
 import java.io.ByteArrayOutputStream
 
-/** The app icon as artwork, for the notification and media player when there's no cover to show. */
+/** The white-on-blue station logo as artwork, for notifications and the media player when there's no cover to show. */
 object AppIconArtwork {
     private const val SIZE_PX = 512
 
@@ -15,7 +15,7 @@ object AppIconArtwork {
     private var bitmap: Bitmap? = null
 
     fun bitmap(context: Context): Bitmap =
-        bitmap ?: requireNotNull(ContextCompat.getDrawable(context, R.mipmap.ic_launcher))
+        bitmap ?: requireNotNull(ContextCompat.getDrawable(context, R.drawable.notification_logo))
             .toBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
             .also { bitmap = it }
 

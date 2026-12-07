@@ -37,6 +37,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
         val notification = NotificationCompat.Builder(applicationContext, ShowReminderScheduler.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_radmon)
+            .setColor(ContextCompat.getColor(applicationContext, R.color.brand_blue))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

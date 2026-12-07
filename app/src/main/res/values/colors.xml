@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_background">#0439D9</color>
+    <!-- the blue of the app icon, tinting the notification icon -->
+    <color name="brand_blue">#0439D9</color>
 </resources>
