@@ -1,5 +1,7 @@
 package com.radmon.radmonradio.playback
 
+import com.radmon.radmonradio.data.model.LiveShow
+import com.radmon.radmonradio.data.model.NowPlaying
 import com.radmon.radmonradio.data.model.ScheduledShow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,22 +11,39 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.Instant
 
-/**
- * What the notification and lock screen show as now playing; mirrors iOS's NowPlayingController.
- * RadioViewModel sets what's on air, ScheduleViewModel the schedule (the only place hosts are known),
- * and PlaybackService puts the result on the session.
- */
 object NowPlayingInfo {
     const val STATION_NAME = "Radio Monash"
+    const val STATION_ARTWORK_URL =
+        "https://d4mt18vwj73wk.cloudfront.net/stationImage/2025-04-22T05:02:43Z-1024x1024.jpeg"
 
     /** What the Live page shows: a song (with its cover) or a show (with the station image). */
-    data class OnAir(val title: String, val artist: String?, val showName: String?, val artworkUrl: String)
+    data class OnAir(val title: String, val artist: String?, val showName: String?, val artworkUrl: String) {
+        companion object {
+            /** The show's name while one is on, otherwise the song; mirrors iOS's displayTitle and displayArtist. */
+            fun from(nowPlaying: NowPlaying, liveShow: LiveShow?): OnAir {
+                // the station logo during a show, with no song named, or with no cover art - mirrors iOS's showsStationLogo
+                val showsStationLogo = liveShow != null || nowPlaying == NowPlaying.offAir || nowPlaying.artworkUrl == null
+                return OnAir(
+                    title = liveShow?.name ?: nowPlaying.title,
+                    artist = if (liveShow != null) null else nowPlaying.artist,
+                    showName = liveShow?.name,
+                    artworkUrl = if (showsStationLogo) STATION_ARTWORK_URL else nowPlaying.artworkUrl!!
+                )
+            }
+        }
+    }
 
     /** What the notification shows. */
     data class Entry(val title: String, val subtitle: String, val artworkUrl: String)
 
     private val onAir = MutableStateFlow<OnAir?>(null)
     private val schedule = MutableStateFlow<List<ScheduledShow>>(emptyList())
+
+    /** What's on air, for the home screen widget; null until the first now-playing fetch succeeds. */
+    val current: StateFlow<OnAir?> = onAir.asStateFlow()
+
+    /** This week's shows, for the widget's "up next". */
+    val shows: StateFlow<List<ScheduledShow>> = schedule.asStateFlow()
 
     fun update(now: OnAir) {
         onAir.value = now

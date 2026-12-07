@@ -4,14 +4,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * What the stream connection is doing, beyond the player's own playing / buffering state;
- * mirrors iOS's StreamState. PlaybackService sets it, the Live page and mini player read it.
- * Failures are never shown as messages: the badge reads OFFLINE and the play button is back to play.
- */
 object StreamStatus {
     private val _isReconnecting = MutableStateFlow(false)
     private val _hasFailed = MutableStateFlow(false)
+    private val _isActive = MutableStateFlow(false)
+
+    /** Play is on: playing, connecting or reconnecting. The home screen widget's button shows pause for it. */
+    val isActive: StateFlow<Boolean> = _isActive.asStateFlow()
+
+    internal fun setActive(active: Boolean) {
+        _isActive.value = active
+    }
 
     /** Waiting to reconnect after a playing stream dropped: shown like connecting. */
     val isReconnecting: StateFlow<Boolean> = _isReconnecting.asStateFlow()

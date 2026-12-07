@@ -36,7 +36,6 @@ class PlaybackService : MediaSessionService() {
     private var listeningShow: ListeningTracker.Show? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var isServiceStarted = false
-    // reconnecting, like iOS's RadioStream: only a stream that was playing retries
     private var wasPlaying = false
     private var reconnectAttempts = 0
     private var reconnectJob: Job? = null
@@ -159,6 +158,7 @@ class PlaybackService : MediaSessionService() {
                 }
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                StreamStatus.setActive(playWhenReady)
                 trackListening()
                 if (playWhenReady) {
                     startFresh()
@@ -226,8 +226,6 @@ notificationManager = CustomNotificationManager(
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
     }
-
-    // MARK: - Connecting and reconnecting, mirroring iOS's RadioStream
 
     /** Play pressed (in the app, notification, tile or shortcut): a failed or stopped stream connects again, at live. */
     private fun startFresh() {
@@ -312,6 +310,10 @@ notificationManager = CustomNotificationManager(
                 Log.d(TAG, "Pause action received")
                 mediaSession?.player?.pause()
             }
+            ACTION_TOGGLE -> {
+                // the widget's button: whichever the player isn't doing
+                mediaSession?.player?.let { if (it.playWhenReady) it.pause() else it.play() }
+            }
             ACTION_TOGGLE_MUTE -> {
                 mediaSession?.player?.toggleDeviceMute()
             }
@@ -379,6 +381,7 @@ notificationManager = null
     }
     
     private fun releaseMediaPlayer() {
+        StreamStatus.setActive(false)
         player?.release()
         player = null
     }
@@ -386,6 +389,7 @@ notificationManager = null
         private const val TAG = "PlaybackService"
         private const val ACTION_PLAY = "com.radmon.radmonradio.PLAY"
         private const val ACTION_PAUSE = "com.radmon.radmonradio.PAUSE"
+        const val ACTION_TOGGLE = "com.radmon.radmonradio.TOGGLE"
         const val ACTION_TOGGLE_MUTE = "com.radmon.radmonradio.TOGGLE_MUTE"
         private const val STREAM_URL = "https://radio-monash.radiocult.fm/stream"
         private const val MAX_RECONNECT_ATTEMPTS = 6

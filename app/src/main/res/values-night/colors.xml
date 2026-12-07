@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the widget picker's preview, in dark -->
+    <color name="widget_preview_background">#111318</color>
+    <color name="widget_preview_text">#E2E2E9</color>
+    <color name="widget_preview_text_secondary">#C4C6D0</color>
+    <color name="widget_preview_accent">#0A84FF</color>
+</resources>
